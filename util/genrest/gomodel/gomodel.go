@@ -87,7 +87,7 @@ func (gm *Model) CheckConsistency() {
 			if !fullMatch {
 				continue
 			}
-			gm.AccumulateError(fmt.Errorf("pattern %q matches both\n   %s and\n   %s\n\n", ambiguousPattern, firstHandler, secondHandler))
+			gm.AccumulateError(fmt.Errorf("pattern %q matches both\n   %s and\n   %s", ambiguousPattern, firstHandler, secondHandler))
 		}
 	}
 }

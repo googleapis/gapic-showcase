@@ -21,11 +21,12 @@ import (
 	"time"
 
 	lropb "cloud.google.com/go/longrunning/autogen/longrunningpb"
-	"github.com/golang/protobuf/ptypes"
-	"github.com/golang/protobuf/ptypes/timestamp"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
 	"google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestGetWaiterInstance(t *testing.T) {
@@ -50,7 +51,7 @@ func TestWait_pending(t *testing.T) {
 		},
 		&pb.WaitRequest{
 			End: &pb.WaitRequest_Ttl{
-				Ttl: ptypes.DurationProto(ttl),
+				Ttl: durationpb.New(ttl),
 			},
 		},
 	}
@@ -70,7 +71,7 @@ func TestWait_pending(t *testing.T) {
 		}
 
 		meta := &pb.WaitMetadata{}
-		ptypes.UnmarshalAny(op.Metadata, meta)
+		anypb.UnmarshalTo(op.Metadata, meta, proto.UnmarshalOptions{})
 		if !proto.Equal(endTimeProto, meta.EndTime) {
 			t.Errorf(
 				"Wait for %q expected metadata with Endtime=%q, got %q",
@@ -110,7 +111,7 @@ func TestWait_success(t *testing.T) {
 		t.Error("Wait() expected op.Response!=nil")
 	}
 	resp := &pb.WaitResponse{}
-	ptypes.UnmarshalAny(op.GetResponse(), resp)
+	anypb.UnmarshalTo(op.GetResponse(), resp, proto.UnmarshalOptions{})
 	if !proto.Equal(resp, success) {
 		t.Errorf("Wait() expected op.GetResponse()=%q, got %q", success, resp)
 	}
@@ -146,9 +147,8 @@ func TestWait_error(t *testing.T) {
 	}
 }
 
-func timestampProto(t time.Time) *timestamp.Timestamp {
-	ts, _ := ptypes.TimestampProto(t)
-	return ts
+func timestampProto(t time.Time) *timestamppb.Timestamp {
+	return timestamppb.New(t)
 }
 
 func checkName(t *testing.T, req *pb.WaitRequest, op *lropb.Operation) {
