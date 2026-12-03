@@ -1,5 +1,13 @@
 # Release History
 
+## [0.45.1](https://github.com/googleapis/gapic-showcase/compare/v0.45.0...v0.45.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **genrest:** Prevent concurrent map panic in CheckRequestFormat ([#1702](https://github.com/googleapis/gapic-showcase/issues/1702)) ([9078278](https://github.com/googleapis/gapic-showcase/commit/907827807f07cfaf64a38a76fc6b53cd455a567e))
+* Validate Content-Type on resumable upload start requests ([#1692](https://github.com/googleapis/gapic-showcase/issues/1692)) ([b1be47d](https://github.com/googleapis/gapic-showcase/commit/b1be47d8d2d35a544a096ee1f1b414def3f8bd22))
+
 ## [0.45.0](https://github.com/googleapis/gapic-showcase/compare/v0.44.2...v0.45.0) (2026-11-16)
 
 
