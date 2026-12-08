@@ -15,6 +15,7 @@
 package resttools
 
 import (
+	"encoding/base64"
 	"fmt"
 	"strconv"
 	"strings"
@@ -164,7 +165,8 @@ func PopulateOneField(protoMessage proto.Message, fieldPath string, fieldValues 
 		case protoreflect.StringKind:
 			protoValue = protoreflect.ValueOfString(value)
 		case protoreflect.BytesKind:
-			protoValue = protoreflect.ValueOfBytes([]byte(value))
+			parsedValue, err := parseBytes(value)
+			parseError, protoValue = err, protoreflect.ValueOfBytes(parsedValue)
 
 		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
 			parsedValue, err := strconv.ParseInt(value, 10, 32)
@@ -231,6 +233,19 @@ func parseBool(asString string) (bool, error) {
 	default:
 		return false, fmt.Errorf("could not parse %q as a bool", asString)
 	}
+}
+
+// parseBytes decodes a base64-encoded string into bytes, accepting both standard and URL-safe
+// encodings with or without padding per the proto3 JSON mapping.
+func parseBytes(asString string) ([]byte, error) {
+	enc := base64.StdEncoding
+	if strings.ContainsAny(asString, "-_") {
+		enc = base64.URLEncoding
+	}
+	if len(asString)%4 != 0 {
+		enc = enc.WithPadding(base64.NoPadding)
+	}
+	return enc.DecodeString(asString)
 }
 
 // findFieldByProtoName queries `fields` for the unique field whose lower-camel-cased name is given

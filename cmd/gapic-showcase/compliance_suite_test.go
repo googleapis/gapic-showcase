@@ -15,6 +15,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"fmt"
 	"io"
 	"net/http"
@@ -360,7 +361,7 @@ func prepRepeatDataTestsQueryParams(request *genproto.RepeatRequest, exclude map
 	addParam("info.f_double", info.GetFDouble() != 0, url.QueryEscape(fmt.Sprintf("%g", info.GetFDouble())))
 	addParam("info.f_float", info.GetFFloat() != 0, url.QueryEscape(fmt.Sprintf("%g", info.GetFFloat())))
 	addParam("info.f_bool", info.GetFBool(), "true")
-	addParam("info.f_bytes", len(info.GetFBytes()) > 0, url.QueryEscape(string(info.GetFBytes()))) // TODO: Check this is correct, given runes in strings
+	addParam("info.f_bytes", len(info.GetFBytes()) > 0, url.QueryEscape(base64.StdEncoding.EncodeToString(info.GetFBytes())))
 	addParam("info.f_kingdom", info.GetFKingdom() != pb.ComplianceData_LIFE_KINGDOM_UNSPECIFIED, info.GetFKingdom().String())
 
 	addParam("info.p_string", info.PString != nil, url.QueryEscape(info.GetPString()))
