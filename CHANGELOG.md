@@ -1,5 +1,20 @@
 # Release History
 
+## [0.46.0](https://github.com/googleapis/gapic-showcase/compare/v0.45.0...v0.46.0) (2026-12-08)
+
+
+### Features
+
+* Exercise a repeated field in a method signature ([#1709](https://github.com/googleapis/gapic-showcase/issues/1709)) ([aecd38f](https://github.com/googleapis/gapic-showcase/commit/aecd38fc1aa0470732cd42f5b25a0b59fc718b65))
+
+
+### Bug Fixes
+
+* **ci:** Replace archived actions and linters ([#1697](https://github.com/googleapis/gapic-showcase/issues/1697)) ([73e5d13](https://github.com/googleapis/gapic-showcase/commit/73e5d135e1b1f04ddbe0cf22d2d7c9839813933a))
+* Encoding for bytes query params ([#1710](https://github.com/googleapis/gapic-showcase/issues/1710)) ([3eb529f](https://github.com/googleapis/gapic-showcase/commit/3eb529fba9a8a53e31d8c7db8a1e8a5324bf690d))
+* **genrest:** Prevent concurrent map panic in CheckRequestFormat ([#1702](https://github.com/googleapis/gapic-showcase/issues/1702)) ([9078278](https://github.com/googleapis/gapic-showcase/commit/907827807f07cfaf64a38a76fc6b53cd455a567e))
+* Validate Content-Type on resumable upload start requests ([#1692](https://github.com/googleapis/gapic-showcase/issues/1692)) ([b1be47d](https://github.com/googleapis/gapic-showcase/commit/b1be47d8d2d35a544a096ee1f1b414def3f8bd22))
+
 ## [0.45.0](https://github.com/googleapis/gapic-showcase/compare/v0.44.2...v0.45.0) (2026-11-16)
 
 
