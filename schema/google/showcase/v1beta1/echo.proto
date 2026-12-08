@@ -94,6 +94,7 @@ service Echo {
   // run-time, the actual types for these fields must be one of the types in
   // google/rpc/error_details.proto.
   rpc EchoErrorDetails(EchoErrorDetailsRequest) returns (EchoErrorDetailsResponse) {
+    option (google.api.method_signature) = "multi_detail_text";
     option (google.api.http) = {
       post: "/v1beta1/echo:error-details"
       body: "*"

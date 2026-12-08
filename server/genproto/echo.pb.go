@@ -1531,7 +1531,7 @@ const file_google_showcase_v1beta1_echo_proto_rawDesc = "" +
 	"\tNECESSARY\x10\x01\x12\n" +
 	"\n" +
 	"\x06URGENT\x10\x02\x12\f\n" +
-	"\bCRITICAL\x10\x032\xdf\x0e\n" +
+	"\bCRITICAL\x10\x032\xf3\x0e\n" +
 	"\x04Echo\x12\x94\x03\n" +
 	"\x04Echo\x12$.google.showcase.v1beta1.EchoRequest\x1a%.google.showcase.v1beta1.EchoResponse\"\xbe\x02\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1beta1/echo:echo\x8a\xd3\xe4\x93\x02\x9a\x02\x12\b\n" +
 	"\x06header\x12\x19\n" +
@@ -1541,8 +1541,8 @@ const file_google_showcase_v1beta1_echo_proto_rawDesc = "" +
 	"\x06header\x12&{table_name=projects/*/instances/*/**}\x121\n" +
 	"\x06header\x12'projects/*/{instance_id=instances/*}/**\x12\x18\n" +
 	"\fother_header\x12\b{baz=**}\x12#\n" +
-	"\fother_header\x12\x13{qux=projects/*}/**\x12\x9f\x01\n" +
-	"\x10EchoErrorDetails\x120.google.showcase.v1beta1.EchoErrorDetailsRequest\x1a1.google.showcase.v1beta1.EchoErrorDetailsResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1beta1/echo:error-details\x12\xaa\x01\n" +
+	"\fother_header\x12\x13{qux=projects/*}/**\x12\xb3\x01\n" +
+	"\x10EchoErrorDetails\x120.google.showcase.v1beta1.EchoErrorDetailsRequest\x1a1.google.showcase.v1beta1.EchoErrorDetailsResponse\":\xdaA\x11multi_detail_text\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1beta1/echo:error-details\x12\xaa\x01\n" +
 	"\x13FailEchoWithDetails\x123.google.showcase.v1beta1.FailEchoWithDetailsRequest\x1a4.google.showcase.v1beta1.FailEchoWithDetailsResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1beta1/echo:failWithDetails\x12\x8a\x01\n" +
 	"\x06Expand\x12&.google.showcase.v1beta1.ExpandRequest\x1a%.google.showcase.v1beta1.EchoResponse\"/\xdaA\rcontent,error\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1beta1/echo:expand0\x01\x12z\n" +
 	"\aCollect\x12$.google.showcase.v1beta1.EchoRequest\x1a%.google.showcase.v1beta1.EchoResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1beta1/echo:collect(\x01\x12W\n" +
