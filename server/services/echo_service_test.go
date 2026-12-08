@@ -26,6 +26,7 @@ import (
 
 	durpb "github.com/golang/protobuf/ptypes/duration"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
+	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
@@ -33,9 +34,24 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
+
+func TestEchoErrorDetailsRepeatedMethodSignature(t *testing.T) {
+	method := pb.File_google_showcase_v1beta1_echo_proto.Services().ByName("Echo").Methods().ByName("EchoErrorDetails")
+	field := method.Input().Fields().ByName("multi_detail_text")
+	if field == nil || field.Cardinality() != protoreflect.Repeated || field.Kind() != protoreflect.StringKind {
+		t.Fatal("multi_detail_text must be a repeated string field")
+	}
+	options := method.Options().(*descriptorpb.MethodOptions)
+	signatures := proto.GetExtension(options, annotations.E_MethodSignature).([]string)
+	if !reflect.DeepEqual(signatures, []string{"multi_detail_text"}) {
+		t.Fatalf("method signatures = %v, want [multi_detail_text]", signatures)
+	}
+}
 
 func TestEcho_success(t *testing.T) {
 	table := []string{"hello world", ""}
