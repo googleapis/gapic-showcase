@@ -15,6 +15,8 @@
 package resttools
 
 import (
+	"bytes"
+	"encoding/base64"
 	"reflect"
 	"testing"
 	"time"
@@ -153,6 +155,9 @@ func TestPopulateOneFieldError(t *testing.T) {
 		{"fBool", "hello"},
 		{"fBool", "13"},
 
+		{"fBytes", "notbase64"},
+		{"fBytes", "not!base64"},
+
 		// wrong casing
 		{"f_string", "alphabet"},
 		{"f_int32", "1"},
@@ -210,7 +215,7 @@ func TestPopulateSingularFields(t *testing.T) {
 
 				"fBool": "true",
 
-				"fBytes": "greetings",
+				"fBytes": base64.StdEncoding.EncodeToString([]byte("greetings")),
 			},
 			expectProtoText: `f_string:"alphabet" f_int32:2147483647 f_sint32:2147483647 f_sfixed32:2147483647 f_uint32:4294967295 f_fixed32:4294967295 f_int64:9223372036854775807 f_sint64:9223372036854775807 f_sfixed64:9223372036854775807 f_uint64:18446744073709551615 f_fixed64:18446744073709551615 f_double:1.7976931348623157e+308 f_float:3.4028235e+38 f_bool:true f_bytes:"greetings"`,
 		},
@@ -414,6 +419,34 @@ func TestParseBool(t *testing.T) {
 		}
 		if got, want := val, testCase.expectValue; got != want {
 			t.Errorf("test case %d[%q] got: %v,   want: %v", idx, testCase.asString, got, want)
+		}
+	}
+}
+
+func TestParseBytes(t *testing.T) {
+	for idx, testCase := range []struct {
+		asString    string
+		expectValue []byte
+		expectError bool
+	}{
+		{"", []byte{}, false},
+		{base64.StdEncoding.EncodeToString([]byte("hi")), []byte("hi"), false},
+		{base64.RawStdEncoding.EncodeToString([]byte("hi")), []byte("hi"), false},
+		{base64.StdEncoding.EncodeToString([]byte{0xfb, 0xff, 0xfe}), []byte{0xfb, 0xff, 0xfe}, false},
+		{base64.URLEncoding.EncodeToString([]byte{0xfb, 0xff, 0xfe}), []byte{0xfb, 0xff, 0xfe}, false},
+		{base64.URLEncoding.EncodeToString([]byte{0xfb, 0xff}), []byte{0xfb, 0xff}, false},
+		{base64.RawURLEncoding.EncodeToString([]byte{0xfb, 0xff}), []byte{0xfb, 0xff}, false},
+		{"notbase64", nil, true},
+		{"not!base64", nil, true},
+		{"+-==", nil, true},
+	} {
+		val, err := parseBytes(testCase.asString)
+		if got, want := (err != nil), testCase.expectError; got != want {
+			t.Errorf("test case %d[%q] error: got %v, want %v", idx, testCase.asString, err, want)
+			continue
+		}
+		if !testCase.expectError && !bytes.Equal(val, testCase.expectValue) {
+			t.Errorf("test case %d[%q] got: %v, want: %v", idx, testCase.asString, val, testCase.expectValue)
 		}
 	}
 }

@@ -66,6 +66,16 @@ func TestRESTCalls(t *testing.T) {
 		},
 		{
 			verb: "GET",
+			path: "/v1beta1/repeat:query?info.fBytes=Z3JlZXRpbmdz",
+			want: `{"request":{"info":{"fBytes":"Z3JlZXRpbmdz"}}, "bindingUri":"/v1beta1/repeat:query"}`,
+		},
+		{
+			verb:       "GET",
+			path:       "/v1beta1/repeat:query?info.fBytes=notbase64",
+			statusCode: 400, // invalid base64
+		},
+		{
+			verb: "GET",
 			path: "/v1beta1/repeat:query?info.fString=jonas^mila",
 
 			// TODO: Fix so that this returns an error, because `^` is not URL-escaped
