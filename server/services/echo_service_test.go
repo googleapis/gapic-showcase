@@ -89,6 +89,29 @@ func TestEcho_success(t *testing.T) {
 	mockStream.verify(err != nil)
 }
 
+func TestEchoImplicitRouting(t *testing.T) {
+	server := NewEchoServer()
+	cases := []*pb.EchoImplicitRoutingRequest{
+		{Content: "hello"},
+		{Content: "hello", Parent: "projects/p1"},
+		{Content: "hello", Parent: "projects/p1", DestinationParent: "organizations/o1"},
+	}
+	for _, in := range cases {
+		mockStream := &mockUnaryStream{t: t}
+		ctx := appendTestOutgoingMetadata(context.Background(), &mockSTS{t: t, stream: mockStream})
+		out, err := server.EchoImplicitRouting(ctx, in)
+		if err != nil {
+			t.Fatalf("EchoImplicitRouting(%v) returned unexpected error: %v", in, err)
+		}
+		if out.GetContent() != in.GetContent() ||
+			out.GetParent() != in.GetParent() ||
+			out.GetDestinationParent() != in.GetDestinationParent() {
+			t.Errorf("EchoImplicitRouting(%v) = %v, want matching fields", in, out)
+		}
+		mockStream.verify(true)
+	}
+}
+
 func TestEcho_error(t *testing.T) {
 	table := []codes.Code{codes.Canceled, codes.InvalidArgument}
 
