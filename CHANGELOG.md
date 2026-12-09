@@ -1,5 +1,12 @@
 # Release History
 
+## [0.47.0](https://github.com/googleapis/gapic-showcase/compare/v0.46.0...v0.47.0) (2026-12-09)
+
+
+### Features
+
+* Add Echo.EchoImplicitRouting RPC with additional_bindings ([#1712](https://github.com/googleapis/gapic-showcase/issues/1712)) ([5ed6621](https://github.com/googleapis/gapic-showcase/commit/5ed6621699b8e767418bdae11eef354a95635673))
+
 ## [0.46.0](https://github.com/googleapis/gapic-showcase/compare/v0.45.0...v0.46.0) (2026-12-08)
 
 
