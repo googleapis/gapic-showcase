@@ -35,6 +35,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Echo_Echo_FullMethodName                    = "/google.showcase.v1beta1.Echo/Echo"
+	Echo_EchoImplicitRouting_FullMethodName     = "/google.showcase.v1beta1.Echo/EchoImplicitRouting"
 	Echo_EchoErrorDetails_FullMethodName        = "/google.showcase.v1beta1.Echo/EchoErrorDetails"
 	Echo_FailEchoWithDetails_FullMethodName     = "/google.showcase.v1beta1.Echo/FailEchoWithDetails"
 	Echo_Expand_FullMethodName                  = "/google.showcase.v1beta1.Echo/Expand"
@@ -61,6 +62,10 @@ const (
 type EchoClient interface {
 	// This method simply echoes the request. This method showcases unary RPCs.
 	Echo(ctx context.Context, in *EchoRequest, opts ...grpc.CallOption) (*EchoResponse, error)
+	// This method showcases AIP-4222 implicit routing headers when
+	// `google.api.http` defines `additional_bindings` introducing path variables
+	// not present in the top-level binding.
+	EchoImplicitRouting(ctx context.Context, in *EchoImplicitRoutingRequest, opts ...grpc.CallOption) (*EchoImplicitRoutingResponse, error)
 	// This method returns error details in a repeated "google.protobuf.Any"
 	// field. This method showcases handling errors thus encoded, particularly
 	// over REST transport. Note that GAPICs only allow the type
@@ -121,6 +126,16 @@ func (c *echoClient) Echo(ctx context.Context, in *EchoRequest, opts ...grpc.Cal
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EchoResponse)
 	err := c.cc.Invoke(ctx, Echo_Echo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *echoClient) EchoImplicitRouting(ctx context.Context, in *EchoImplicitRoutingRequest, opts ...grpc.CallOption) (*EchoImplicitRoutingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EchoImplicitRoutingResponse)
+	err := c.cc.Invoke(ctx, Echo_EchoImplicitRouting_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -256,6 +271,10 @@ func (c *echoClient) Block(ctx context.Context, in *BlockRequest, opts ...grpc.C
 type EchoServer interface {
 	// This method simply echoes the request. This method showcases unary RPCs.
 	Echo(context.Context, *EchoRequest) (*EchoResponse, error)
+	// This method showcases AIP-4222 implicit routing headers when
+	// `google.api.http` defines `additional_bindings` introducing path variables
+	// not present in the top-level binding.
+	EchoImplicitRouting(context.Context, *EchoImplicitRoutingRequest) (*EchoImplicitRoutingResponse, error)
 	// This method returns error details in a repeated "google.protobuf.Any"
 	// field. This method showcases handling errors thus encoded, particularly
 	// over REST transport. Note that GAPICs only allow the type
@@ -313,6 +332,9 @@ type UnimplementedEchoServer struct{}
 
 func (UnimplementedEchoServer) Echo(context.Context, *EchoRequest) (*EchoResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Echo not implemented")
+}
+func (UnimplementedEchoServer) EchoImplicitRouting(context.Context, *EchoImplicitRoutingRequest) (*EchoImplicitRoutingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EchoImplicitRouting not implemented")
 }
 func (UnimplementedEchoServer) EchoErrorDetails(context.Context, *EchoErrorDetailsRequest) (*EchoErrorDetailsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EchoErrorDetails not implemented")
@@ -378,6 +400,24 @@ func _Echo_Echo_Handler(srv interface{}, ctx context.Context, dec func(interface
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(EchoServer).Echo(ctx, req.(*EchoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Echo_EchoImplicitRouting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EchoImplicitRoutingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EchoServer).EchoImplicitRouting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Echo_EchoImplicitRouting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EchoServer).EchoImplicitRouting(ctx, req.(*EchoImplicitRoutingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -543,6 +583,10 @@ var Echo_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Echo",
 			Handler:    _Echo_Echo_Handler,
+		},
+		{
+			MethodName: "EchoImplicitRouting",
+			Handler:    _Echo_EchoImplicitRouting_Handler,
 		},
 		{
 			MethodName: "EchoErrorDetails",
