@@ -87,6 +87,28 @@ service Echo {
     };
   }
 
+  // This method showcases AIP-4222 implicit routing headers when
+  // `google.api.http` defines `additional_bindings` introducing path variables
+  // not present in the top-level binding.
+  rpc EchoImplicitRouting(EchoImplicitRoutingRequest) returns (EchoImplicitRoutingResponse) {
+    option (google.api.http) = {
+      post: "/v1beta1/echo:implicitRouting"
+      body: "*"
+      additional_bindings {
+        post: "/v1beta1/{parent=projects/*}/echo:implicitRouting"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1beta1/{parent=organizations/*}/echo:implicitRouting"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1beta1/{destination_parent=organizations/*}/{parent=projects/*}/echo:implicitRouting"
+        body: "*"
+      }
+    };
+  }
+
   // This method returns error details in a repeated "google.protobuf.Any"
   // field. This method showcases handling errors thus encoded, particularly
   // over REST transport. Note that GAPICs only allow the type
@@ -252,6 +274,32 @@ message EchoResponse {
 
   // The other request ID specified or autopopulated in the request.
   string other_request_id = 4;
+}
+
+// The request message for the EchoImplicitRouting method.
+message EchoImplicitRoutingRequest {
+  // Optional. The content to be echoed by the server.
+  string content = 1;
+
+  // Optional. A parent resource name bound only in `additional_bindings`
+  // (e.g., `projects/*` or `organizations/*`).
+  string parent = 2;
+
+  // Optional. A destination parent resource name bound alongside `parent` in
+  // `additional_bindings` (e.g., `organizations/*`).
+  string destination_parent = 3;
+}
+
+// The response message for the EchoImplicitRouting method.
+message EchoImplicitRoutingResponse {
+  // The content specified in the request.
+  string content = 1;
+
+  // The parent specified in the request.
+  string parent = 2;
+
+  // The destination_parent specified in the request.
+  string destination_parent = 3;
 }
 
 // The request message used for the EchoErrorDetails method.
