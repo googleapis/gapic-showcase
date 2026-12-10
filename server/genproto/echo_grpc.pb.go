@@ -36,6 +36,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	Echo_Echo_FullMethodName                    = "/google.showcase.v1beta1.Echo/Echo"
 	Echo_EchoImplicitRouting_FullMethodName     = "/google.showcase.v1beta1.Echo/EchoImplicitRouting"
+	Echo_EchoRoutingTemplates_FullMethodName    = "/google.showcase.v1beta1.Echo/EchoRoutingTemplates"
 	Echo_EchoErrorDetails_FullMethodName        = "/google.showcase.v1beta1.Echo/EchoErrorDetails"
 	Echo_FailEchoWithDetails_FullMethodName     = "/google.showcase.v1beta1.Echo/FailEchoWithDetails"
 	Echo_Expand_FullMethodName                  = "/google.showcase.v1beta1.Echo/Expand"
@@ -66,6 +67,11 @@ type EchoClient interface {
 	// `google.api.http` defines `additional_bindings` introducing path variables
 	// not present in the top-level binding.
 	EchoImplicitRouting(ctx context.Context, in *EchoImplicitRoutingRequest, opts ...grpc.CallOption) (*EchoImplicitRoutingResponse, error)
+	// This method showcases AIP-4222 `path_template` syntax edge cases in
+	// explicit `google.api.routing` annotations: trailing `/` delimiters,
+	// shorthand `{key}` variables without `=template`, trailing `/**` wildcards
+	// matching custom `:verb` suffixes, and literal `.` characters.
+	EchoRoutingTemplates(ctx context.Context, in *EchoRoutingTemplatesRequest, opts ...grpc.CallOption) (*EchoRoutingTemplatesResponse, error)
 	// This method returns error details in a repeated "google.protobuf.Any"
 	// field. This method showcases handling errors thus encoded, particularly
 	// over REST transport. Note that GAPICs only allow the type
@@ -136,6 +142,16 @@ func (c *echoClient) EchoImplicitRouting(ctx context.Context, in *EchoImplicitRo
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EchoImplicitRoutingResponse)
 	err := c.cc.Invoke(ctx, Echo_EchoImplicitRouting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *echoClient) EchoRoutingTemplates(ctx context.Context, in *EchoRoutingTemplatesRequest, opts ...grpc.CallOption) (*EchoRoutingTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EchoRoutingTemplatesResponse)
+	err := c.cc.Invoke(ctx, Echo_EchoRoutingTemplates_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -275,6 +291,11 @@ type EchoServer interface {
 	// `google.api.http` defines `additional_bindings` introducing path variables
 	// not present in the top-level binding.
 	EchoImplicitRouting(context.Context, *EchoImplicitRoutingRequest) (*EchoImplicitRoutingResponse, error)
+	// This method showcases AIP-4222 `path_template` syntax edge cases in
+	// explicit `google.api.routing` annotations: trailing `/` delimiters,
+	// shorthand `{key}` variables without `=template`, trailing `/**` wildcards
+	// matching custom `:verb` suffixes, and literal `.` characters.
+	EchoRoutingTemplates(context.Context, *EchoRoutingTemplatesRequest) (*EchoRoutingTemplatesResponse, error)
 	// This method returns error details in a repeated "google.protobuf.Any"
 	// field. This method showcases handling errors thus encoded, particularly
 	// over REST transport. Note that GAPICs only allow the type
@@ -335,6 +356,9 @@ func (UnimplementedEchoServer) Echo(context.Context, *EchoRequest) (*EchoRespons
 }
 func (UnimplementedEchoServer) EchoImplicitRouting(context.Context, *EchoImplicitRoutingRequest) (*EchoImplicitRoutingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EchoImplicitRouting not implemented")
+}
+func (UnimplementedEchoServer) EchoRoutingTemplates(context.Context, *EchoRoutingTemplatesRequest) (*EchoRoutingTemplatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EchoRoutingTemplates not implemented")
 }
 func (UnimplementedEchoServer) EchoErrorDetails(context.Context, *EchoErrorDetailsRequest) (*EchoErrorDetailsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EchoErrorDetails not implemented")
@@ -418,6 +442,24 @@ func _Echo_EchoImplicitRouting_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(EchoServer).EchoImplicitRouting(ctx, req.(*EchoImplicitRoutingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Echo_EchoRoutingTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EchoRoutingTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EchoServer).EchoRoutingTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Echo_EchoRoutingTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EchoServer).EchoRoutingTemplates(ctx, req.(*EchoRoutingTemplatesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -587,6 +629,10 @@ var Echo_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EchoImplicitRouting",
 			Handler:    _Echo_EchoImplicitRouting_Handler,
+		},
+		{
+			MethodName: "EchoRoutingTemplates",
+			Handler:    _Echo_EchoRoutingTemplates_Handler,
 		},
 		{
 			MethodName: "EchoErrorDetails",
