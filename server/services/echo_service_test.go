@@ -112,6 +112,26 @@ func TestEchoImplicitRouting(t *testing.T) {
 	}
 }
 
+func TestEchoEmptyRouting(t *testing.T) {
+	server := NewEchoServer()
+	cases := []*pb.EchoEmptyRoutingRequest{
+		{Content: "hello"},
+		{Content: "hello", Parent: "projects/p1"},
+	}
+	for _, in := range cases {
+		mockStream := &mockUnaryStream{t: t}
+		ctx := appendTestOutgoingMetadata(context.Background(), &mockSTS{t: t, stream: mockStream})
+		out, err := server.EchoEmptyRouting(ctx, in)
+		if err != nil {
+			t.Fatalf("EchoEmptyRouting(%v) returned unexpected error: %v", in, err)
+		}
+		if out.GetContent() != in.GetContent() || out.GetParent() != in.GetParent() {
+			t.Errorf("EchoEmptyRouting(%v) = %v, want matching fields", in, out)
+		}
+		mockStream.verify(true)
+	}
+}
+
 func TestEcho_error(t *testing.T) {
 	table := []codes.Code{codes.Canceled, codes.InvalidArgument}
 
