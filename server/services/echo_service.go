@@ -64,6 +64,15 @@ func (s *echoServerImpl) EchoImplicitRouting(ctx context.Context, in *pb.EchoImp
 	}, nil
 }
 
+func (s *echoServerImpl) EchoEmptyRouting(ctx context.Context, in *pb.EchoEmptyRoutingRequest) (*pb.EchoEmptyRoutingResponse, error) {
+	echoHeaders(ctx)
+	echoTrailers(ctx)
+	return &pb.EchoEmptyRoutingResponse{
+		Content: in.GetContent(),
+		Parent:  in.GetParent(),
+	}, nil
+}
+
 func (s *echoServerImpl) EchoErrorDetails(ctx context.Context, in *pb.EchoErrorDetailsRequest) (*pb.EchoErrorDetailsResponse, error) {
 	var singleDetailError *pb.EchoErrorDetailsResponse_SingleDetail
 	singleDetailText := in.GetSingleDetailText()

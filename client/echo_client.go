@@ -56,6 +56,7 @@ var newEchoClientHook clientHook
 type EchoCallOptions struct {
 	Echo                    []gax.CallOption
 	EchoImplicitRouting     []gax.CallOption
+	EchoEmptyRouting        []gax.CallOption
 	EchoErrorDetails        []gax.CallOption
 	FailEchoWithDetails     []gax.CallOption
 	Expand                  []gax.CallOption
@@ -108,6 +109,9 @@ func defaultEchoCallOptions() *EchoCallOptions {
 			}),
 		},
 		EchoImplicitRouting: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
+		},
+		EchoEmptyRouting: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
 		EchoErrorDetails: []gax.CallOption{
@@ -184,6 +188,9 @@ func defaultEchoRESTCallOptions() *EchoCallOptions {
 		EchoImplicitRouting: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
+		EchoEmptyRouting: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
+		},
 		EchoErrorDetails: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
@@ -251,6 +258,7 @@ type internalEchoClient interface {
 	Connection() *grpc.ClientConn
 	Echo(context.Context, *genprotopb.EchoRequest, ...gax.CallOption) (*genprotopb.EchoResponse, error)
 	EchoImplicitRouting(context.Context, *genprotopb.EchoImplicitRoutingRequest, ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error)
+	EchoEmptyRouting(context.Context, *genprotopb.EchoEmptyRoutingRequest, ...gax.CallOption) (*genprotopb.EchoEmptyRoutingResponse, error)
 	EchoErrorDetails(context.Context, *genprotopb.EchoErrorDetailsRequest, ...gax.CallOption) (*genprotopb.EchoErrorDetailsResponse, error)
 	FailEchoWithDetails(context.Context, *genprotopb.FailEchoWithDetailsRequest, ...gax.CallOption) (*genprotopb.FailEchoWithDetailsResponse, error)
 	Expand(context.Context, *genprotopb.ExpandRequest, ...gax.CallOption) (genprotopb.Echo_ExpandClient, error)
@@ -331,6 +339,14 @@ func (c *EchoClient) Echo(ctx context.Context, req *genprotopb.EchoRequest, opts
 // not present in the top-level binding.
 func (c *EchoClient) EchoImplicitRouting(ctx context.Context, req *genprotopb.EchoImplicitRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error) {
 	return c.internalClient.EchoImplicitRouting(ctx, req, opts...)
+}
+
+// EchoEmptyRouting this method showcases AIP-4222 explicit routing precedence when an empty
+// google.api.routing annotation is present alongside a google.api.http
+// path template containing URI variables. Clients must not send any
+// x-goog-request-params routing header for this RPC.
+func (c *EchoClient) EchoEmptyRouting(ctx context.Context, req *genprotopb.EchoEmptyRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoEmptyRoutingResponse, error) {
+	return c.internalClient.EchoEmptyRouting(ctx, req, opts...)
 }
 
 // EchoErrorDetails this method returns error details in a repeated “google.protobuf.Any”
@@ -735,6 +751,21 @@ func (c *echoGRPCClient) EchoImplicitRouting(ctx context.Context, req *genprotop
 	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
 		var err error
 		resp, err = executeRPC(ctx, c.echoClient.EchoImplicitRouting, req, settings.GRPC, c.logger, "EchoImplicitRouting")
+		return err
+	}, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (c *echoGRPCClient) EchoEmptyRouting(ctx context.Context, req *genprotopb.EchoEmptyRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoEmptyRoutingResponse, error) {
+	ctx = gax.InsertMetadataIntoOutgoingContext(ctx, c.xGoogHeaders...)
+	opts = append((*c.CallOptions).EchoEmptyRouting[0:len((*c.CallOptions).EchoEmptyRouting):len((*c.CallOptions).EchoEmptyRouting)], opts...)
+	var resp *genprotopb.EchoEmptyRoutingResponse
+	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		var err error
+		resp, err = executeRPC(ctx, c.echoClient.EchoEmptyRouting, req, settings.GRPC, c.logger, "EchoEmptyRouting")
 		return err
 	}, opts...)
 	if err != nil {
@@ -1323,6 +1354,57 @@ func (c *echoRESTClient) EchoImplicitRouting(ctx context.Context, req *genprotop
 		httpReq.Header = headers
 
 		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "EchoImplicitRouting")
+		if err != nil {
+			return err
+		}
+
+		if err := unm.Unmarshal(buf, resp); err != nil {
+			return err
+		}
+
+		return nil
+	}, opts...)
+	if e != nil {
+		return nil, e
+	}
+	return resp, nil
+}
+
+// EchoEmptyRouting this method showcases AIP-4222 explicit routing precedence when an empty
+// google.api.routing annotation is present alongside a google.api.http
+// path template containing URI variables. Clients must not send any
+// x-goog-request-params routing header for this RPC.
+func (c *echoRESTClient) EchoEmptyRouting(ctx context.Context, req *genprotopb.EchoEmptyRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoEmptyRoutingResponse, error) {
+	m := protojson.MarshalOptions{AllowPartial: true, UseEnumNumbers: true}
+	jsonReq, err := m.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := url.Parse(c.endpoint)
+	if err != nil {
+		return nil, err
+	}
+	baseUrl.Path += fmt.Sprintf("/v1beta1/%v/echo:emptyRouting", req.GetParent())
+
+	// Build HTTP headers from client and context metadata.
+	hds := append(c.xGoogHeaders, "Content-Type", "application/json")
+	headers := gax.BuildHeaders(ctx, hds...)
+	opts = append((*c.CallOptions).EchoEmptyRouting[0:len((*c.CallOptions).EchoEmptyRouting):len((*c.CallOptions).EchoEmptyRouting)], opts...)
+	unm := protojson.UnmarshalOptions{AllowPartial: true, DiscardUnknown: true}
+	resp := &genprotopb.EchoEmptyRoutingResponse{}
+	e := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		if settings.Path != "" {
+			baseUrl.Path = settings.Path
+		}
+		httpReq, err := http.NewRequest("POST", baseUrl.String(), bytes.NewReader(jsonReq))
+		if err != nil {
+			return err
+		}
+		httpReq = httpReq.WithContext(ctx)
+		httpReq.Header = headers
+
+		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "EchoEmptyRouting")
 		if err != nil {
 			return err
 		}
