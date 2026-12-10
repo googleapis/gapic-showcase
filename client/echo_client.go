@@ -55,6 +55,7 @@ var newEchoClientHook clientHook
 // EchoCallOptions contains the retry settings for each method of EchoClient.
 type EchoCallOptions struct {
 	Echo                    []gax.CallOption
+	EchoImplicitRouting     []gax.CallOption
 	EchoErrorDetails        []gax.CallOption
 	FailEchoWithDetails     []gax.CallOption
 	Expand                  []gax.CallOption
@@ -105,6 +106,9 @@ func defaultEchoCallOptions() *EchoCallOptions {
 					Multiplier: 2.00,
 				})
 			}),
+		},
+		EchoImplicitRouting: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
 		},
 		EchoErrorDetails: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
@@ -177,6 +181,9 @@ func defaultEchoRESTCallOptions() *EchoCallOptions {
 					http.StatusInternalServerError)
 			}),
 		},
+		EchoImplicitRouting: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
+		},
 		EchoErrorDetails: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
@@ -243,6 +250,7 @@ type internalEchoClient interface {
 	setGoogleClientInfo(...string)
 	Connection() *grpc.ClientConn
 	Echo(context.Context, *genprotopb.EchoRequest, ...gax.CallOption) (*genprotopb.EchoResponse, error)
+	EchoImplicitRouting(context.Context, *genprotopb.EchoImplicitRoutingRequest, ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error)
 	EchoErrorDetails(context.Context, *genprotopb.EchoErrorDetailsRequest, ...gax.CallOption) (*genprotopb.EchoErrorDetailsResponse, error)
 	FailEchoWithDetails(context.Context, *genprotopb.FailEchoWithDetailsRequest, ...gax.CallOption) (*genprotopb.FailEchoWithDetailsResponse, error)
 	Expand(context.Context, *genprotopb.ExpandRequest, ...gax.CallOption) (genprotopb.Echo_ExpandClient, error)
@@ -316,6 +324,13 @@ func (c *EchoClient) Connection() *grpc.ClientConn {
 // Echo this method simply echoes the request. This method showcases unary RPCs.
 func (c *EchoClient) Echo(ctx context.Context, req *genprotopb.EchoRequest, opts ...gax.CallOption) (*genprotopb.EchoResponse, error) {
 	return c.internalClient.Echo(ctx, req, opts...)
+}
+
+// EchoImplicitRouting this method showcases AIP-4222 implicit routing headers when
+// google.api.http defines additional_bindings introducing path variables
+// not present in the top-level binding.
+func (c *EchoClient) EchoImplicitRouting(ctx context.Context, req *genprotopb.EchoImplicitRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error) {
+	return c.internalClient.EchoImplicitRouting(ctx, req, opts...)
 }
 
 // EchoErrorDetails this method returns error details in a repeated “google.protobuf.Any”
@@ -702,6 +717,24 @@ func (c *echoGRPCClient) Echo(ctx context.Context, req *genprotopb.EchoRequest, 
 	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
 		var err error
 		resp, err = executeRPC(ctx, c.echoClient.Echo, req, settings.GRPC, c.logger, "Echo")
+		return err
+	}, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (c *echoGRPCClient) EchoImplicitRouting(ctx context.Context, req *genprotopb.EchoImplicitRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error) {
+	hds := []string{"x-goog-request-params", fmt.Sprintf("%s=%v&%s=%v", "parent", url.QueryEscape(req.GetParent()), "destination_parent", url.QueryEscape(req.GetDestinationParent()))}
+
+	hds = append(c.xGoogHeaders, hds...)
+	ctx = gax.InsertMetadataIntoOutgoingContext(ctx, hds...)
+	opts = append((*c.CallOptions).EchoImplicitRouting[0:len((*c.CallOptions).EchoImplicitRouting):len((*c.CallOptions).EchoImplicitRouting)], opts...)
+	var resp *genprotopb.EchoImplicitRoutingResponse
+	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		var err error
+		resp, err = executeRPC(ctx, c.echoClient.EchoImplicitRouting, req, settings.GRPC, c.logger, "EchoImplicitRouting")
 		return err
 	}, opts...)
 	if err != nil {
@@ -1237,6 +1270,59 @@ func (c *echoRESTClient) Echo(ctx context.Context, req *genprotopb.EchoRequest, 
 		httpReq.Header = headers
 
 		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "Echo")
+		if err != nil {
+			return err
+		}
+
+		if err := unm.Unmarshal(buf, resp); err != nil {
+			return err
+		}
+
+		return nil
+	}, opts...)
+	if e != nil {
+		return nil, e
+	}
+	return resp, nil
+}
+
+// EchoImplicitRouting this method showcases AIP-4222 implicit routing headers when
+// google.api.http defines additional_bindings introducing path variables
+// not present in the top-level binding.
+func (c *echoRESTClient) EchoImplicitRouting(ctx context.Context, req *genprotopb.EchoImplicitRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error) {
+	m := protojson.MarshalOptions{AllowPartial: true, UseEnumNumbers: true}
+	jsonReq, err := m.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := url.Parse(c.endpoint)
+	if err != nil {
+		return nil, err
+	}
+	baseUrl.Path += fmt.Sprintf("/v1beta1/echo:implicitRouting")
+
+	// Build HTTP headers from client and context metadata.
+	hds := []string{"x-goog-request-params", fmt.Sprintf("%s=%v&%s=%v", "parent", url.QueryEscape(req.GetParent()), "destination_parent", url.QueryEscape(req.GetDestinationParent()))}
+
+	hds = append(c.xGoogHeaders, hds...)
+	hds = append(hds, "Content-Type", "application/json")
+	headers := gax.BuildHeaders(ctx, hds...)
+	opts = append((*c.CallOptions).EchoImplicitRouting[0:len((*c.CallOptions).EchoImplicitRouting):len((*c.CallOptions).EchoImplicitRouting)], opts...)
+	unm := protojson.UnmarshalOptions{AllowPartial: true, DiscardUnknown: true}
+	resp := &genprotopb.EchoImplicitRoutingResponse{}
+	e := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		if settings.Path != "" {
+			baseUrl.Path = settings.Path
+		}
+		httpReq, err := http.NewRequest("POST", baseUrl.String(), bytes.NewReader(jsonReq))
+		if err != nil {
+			return err
+		}
+		httpReq = httpReq.WithContext(ctx)
+		httpReq.Header = headers
+
+		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "EchoImplicitRouting")
 		if err != nil {
 			return err
 		}
