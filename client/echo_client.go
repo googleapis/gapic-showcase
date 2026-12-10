@@ -56,6 +56,7 @@ var newEchoClientHook clientHook
 type EchoCallOptions struct {
 	Echo                    []gax.CallOption
 	EchoImplicitRouting     []gax.CallOption
+	EchoRoutingTemplates    []gax.CallOption
 	EchoErrorDetails        []gax.CallOption
 	FailEchoWithDetails     []gax.CallOption
 	Expand                  []gax.CallOption
@@ -108,6 +109,9 @@ func defaultEchoCallOptions() *EchoCallOptions {
 			}),
 		},
 		EchoImplicitRouting: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
+		},
+		EchoRoutingTemplates: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
 		EchoErrorDetails: []gax.CallOption{
@@ -184,6 +188,9 @@ func defaultEchoRESTCallOptions() *EchoCallOptions {
 		EchoImplicitRouting: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
+		EchoRoutingTemplates: []gax.CallOption{
+			gax.WithTimeout(5000 * time.Millisecond),
+		},
 		EchoErrorDetails: []gax.CallOption{
 			gax.WithTimeout(5000 * time.Millisecond),
 		},
@@ -251,6 +258,7 @@ type internalEchoClient interface {
 	Connection() *grpc.ClientConn
 	Echo(context.Context, *genprotopb.EchoRequest, ...gax.CallOption) (*genprotopb.EchoResponse, error)
 	EchoImplicitRouting(context.Context, *genprotopb.EchoImplicitRoutingRequest, ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error)
+	EchoRoutingTemplates(context.Context, *genprotopb.EchoRoutingTemplatesRequest, ...gax.CallOption) (*genprotopb.EchoRoutingTemplatesResponse, error)
 	EchoErrorDetails(context.Context, *genprotopb.EchoErrorDetailsRequest, ...gax.CallOption) (*genprotopb.EchoErrorDetailsResponse, error)
 	FailEchoWithDetails(context.Context, *genprotopb.FailEchoWithDetailsRequest, ...gax.CallOption) (*genprotopb.FailEchoWithDetailsResponse, error)
 	Expand(context.Context, *genprotopb.ExpandRequest, ...gax.CallOption) (genprotopb.Echo_ExpandClient, error)
@@ -331,6 +339,14 @@ func (c *EchoClient) Echo(ctx context.Context, req *genprotopb.EchoRequest, opts
 // not present in the top-level binding.
 func (c *EchoClient) EchoImplicitRouting(ctx context.Context, req *genprotopb.EchoImplicitRoutingRequest, opts ...gax.CallOption) (*genprotopb.EchoImplicitRoutingResponse, error) {
 	return c.internalClient.EchoImplicitRouting(ctx, req, opts...)
+}
+
+// EchoRoutingTemplates this method showcases AIP-4222 path_template syntax edge cases in
+// explicit google.api.routing annotations: trailing / delimiters,
+// shorthand {key} variables without =template, trailing /** wildcards
+// matching custom :verb suffixes, and literal . characters.
+func (c *EchoClient) EchoRoutingTemplates(ctx context.Context, req *genprotopb.EchoRoutingTemplatesRequest, opts ...gax.CallOption) (*genprotopb.EchoRoutingTemplatesResponse, error) {
+	return c.internalClient.EchoRoutingTemplates(ctx, req, opts...)
 }
 
 // EchoErrorDetails this method returns error details in a repeated “google.protobuf.Any”
@@ -735,6 +751,42 @@ func (c *echoGRPCClient) EchoImplicitRouting(ctx context.Context, req *genprotop
 	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
 		var err error
 		resp, err = executeRPC(ctx, c.echoClient.EchoImplicitRouting, req, settings.GRPC, c.logger, "EchoImplicitRouting")
+		return err
+	}, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (c *echoGRPCClient) EchoRoutingTemplates(ctx context.Context, req *genprotopb.EchoRoutingTemplatesRequest, opts ...gax.CallOption) (*genprotopb.EchoRoutingTemplatesResponse, error) {
+	routingHeaders := ""
+	routingHeadersMap := make(map[string]string)
+	if reg := regexp.MustCompile("projects/(?P<trailing_slash_id>[^/]+)/"); reg.MatchString(req.GetTrailingSlashHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetTrailingSlashHeader())[1])) > 0 {
+		routingHeadersMap["trailing_slash_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetTrailingSlashHeader())[1])
+	}
+	if reg := regexp.MustCompile("projects/(?P<shorthand_id>.*)"); reg.MatchString(req.GetShorthandHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetShorthandHeader())[1])) > 0 {
+		routingHeadersMap["shorthand_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetShorthandHeader())[1])
+	}
+	if reg := regexp.MustCompile("(?P<literal_prefix>projects)(?:/.*)?"); reg.MatchString(req.GetColonVerbHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetColonVerbHeader())[1])) > 0 {
+		routingHeadersMap["literal_prefix"] = url.QueryEscape(reg.FindStringSubmatch(req.GetColonVerbHeader())[1])
+	}
+	if reg := regexp.MustCompile("v1.0/(?P<versioned_id>[^/]+)"); reg.MatchString(req.GetDotLiteralHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetDotLiteralHeader())[1])) > 0 {
+		routingHeadersMap["versioned_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetDotLiteralHeader())[1])
+	}
+	for headerName, headerValue := range routingHeadersMap {
+		routingHeaders = fmt.Sprintf("%s%s=%s&", routingHeaders, headerName, headerValue)
+	}
+	routingHeaders = strings.TrimSuffix(routingHeaders, "&")
+	hds := []string{"x-goog-request-params", routingHeaders}
+
+	hds = append(c.xGoogHeaders, hds...)
+	ctx = gax.InsertMetadataIntoOutgoingContext(ctx, hds...)
+	opts = append((*c.CallOptions).EchoRoutingTemplates[0:len((*c.CallOptions).EchoRoutingTemplates):len((*c.CallOptions).EchoRoutingTemplates)], opts...)
+	var resp *genprotopb.EchoRoutingTemplatesResponse
+	err := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		var err error
+		resp, err = executeRPC(ctx, c.echoClient.EchoRoutingTemplates, req, settings.GRPC, c.logger, "EchoRoutingTemplates")
 		return err
 	}, opts...)
 	if err != nil {
@@ -1323,6 +1375,78 @@ func (c *echoRESTClient) EchoImplicitRouting(ctx context.Context, req *genprotop
 		httpReq.Header = headers
 
 		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "EchoImplicitRouting")
+		if err != nil {
+			return err
+		}
+
+		if err := unm.Unmarshal(buf, resp); err != nil {
+			return err
+		}
+
+		return nil
+	}, opts...)
+	if e != nil {
+		return nil, e
+	}
+	return resp, nil
+}
+
+// EchoRoutingTemplates this method showcases AIP-4222 path_template syntax edge cases in
+// explicit google.api.routing annotations: trailing / delimiters,
+// shorthand {key} variables without =template, trailing /** wildcards
+// matching custom :verb suffixes, and literal . characters.
+func (c *echoRESTClient) EchoRoutingTemplates(ctx context.Context, req *genprotopb.EchoRoutingTemplatesRequest, opts ...gax.CallOption) (*genprotopb.EchoRoutingTemplatesResponse, error) {
+	m := protojson.MarshalOptions{AllowPartial: true, UseEnumNumbers: true}
+	jsonReq, err := m.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := url.Parse(c.endpoint)
+	if err != nil {
+		return nil, err
+	}
+	baseUrl.Path += fmt.Sprintf("/v1beta1/echo:routingTemplates")
+
+	// Build HTTP headers from client and context metadata.
+	routingHeaders := ""
+	routingHeadersMap := make(map[string]string)
+	if reg := regexp.MustCompile("projects/(?P<trailing_slash_id>[^/]+)/"); reg.MatchString(req.GetTrailingSlashHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetTrailingSlashHeader())[1])) > 0 {
+		routingHeadersMap["trailing_slash_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetTrailingSlashHeader())[1])
+	}
+	if reg := regexp.MustCompile("projects/(?P<shorthand_id>.*)"); reg.MatchString(req.GetShorthandHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetShorthandHeader())[1])) > 0 {
+		routingHeadersMap["shorthand_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetShorthandHeader())[1])
+	}
+	if reg := regexp.MustCompile("(?P<literal_prefix>projects)(?:/.*)?"); reg.MatchString(req.GetColonVerbHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetColonVerbHeader())[1])) > 0 {
+		routingHeadersMap["literal_prefix"] = url.QueryEscape(reg.FindStringSubmatch(req.GetColonVerbHeader())[1])
+	}
+	if reg := regexp.MustCompile("v1.0/(?P<versioned_id>[^/]+)"); reg.MatchString(req.GetDotLiteralHeader()) && len(url.QueryEscape(reg.FindStringSubmatch(req.GetDotLiteralHeader())[1])) > 0 {
+		routingHeadersMap["versioned_id"] = url.QueryEscape(reg.FindStringSubmatch(req.GetDotLiteralHeader())[1])
+	}
+	for headerName, headerValue := range routingHeadersMap {
+		routingHeaders = fmt.Sprintf("%s%s=%s&", routingHeaders, headerName, headerValue)
+	}
+	routingHeaders = strings.TrimSuffix(routingHeaders, "&")
+	hds := []string{"x-goog-request-params", routingHeaders}
+
+	hds = append(c.xGoogHeaders, hds...)
+	hds = append(hds, "Content-Type", "application/json")
+	headers := gax.BuildHeaders(ctx, hds...)
+	opts = append((*c.CallOptions).EchoRoutingTemplates[0:len((*c.CallOptions).EchoRoutingTemplates):len((*c.CallOptions).EchoRoutingTemplates)], opts...)
+	unm := protojson.UnmarshalOptions{AllowPartial: true, DiscardUnknown: true}
+	resp := &genprotopb.EchoRoutingTemplatesResponse{}
+	e := gax.Invoke(ctx, func(ctx context.Context, settings gax.CallSettings) error {
+		if settings.Path != "" {
+			baseUrl.Path = settings.Path
+		}
+		httpReq, err := http.NewRequest("POST", baseUrl.String(), bytes.NewReader(jsonReq))
+		if err != nil {
+			return err
+		}
+		httpReq = httpReq.WithContext(ctx)
+		httpReq.Header = headers
+
+		buf, err := executeHTTPRequest(ctx, c.httpClient, httpReq, c.logger, jsonReq, "EchoRoutingTemplates")
 		if err != nil {
 			return err
 		}

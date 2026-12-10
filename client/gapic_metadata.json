@@ -254,6 +254,11 @@
                 "EchoImplicitRouting"
               ]
             },
+            "EchoRoutingTemplates": {
+              "methods": [
+                "EchoRoutingTemplates"
+              ]
+            },
             "Expand": {
               "methods": [
                 "Expand"
@@ -362,6 +367,11 @@
             "EchoImplicitRouting": {
               "methods": [
                 "EchoImplicitRouting"
+              ]
+            },
+            "EchoRoutingTemplates": {
+              "methods": [
+                "EchoRoutingTemplates"
               ]
             },
             "Expand": {
