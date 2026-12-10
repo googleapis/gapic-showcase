@@ -112,6 +112,36 @@ func TestEchoImplicitRouting(t *testing.T) {
 	}
 }
 
+func TestEchoRoutingTemplates(t *testing.T) {
+	server := NewEchoServer()
+	cases := []*pb.EchoRoutingTemplatesRequest{
+		{Content: "hello"},
+		{
+			Content:             "hello",
+			TrailingSlashHeader: "projects/p1",
+			ShorthandHeader:     "projects/p2",
+			ColonVerbHeader:     "projects:cancel",
+			DotLiteralHeader:    "v1.0/item",
+		},
+	}
+	for _, in := range cases {
+		mockStream := &mockUnaryStream{t: t}
+		ctx := appendTestOutgoingMetadata(context.Background(), &mockSTS{t: t, stream: mockStream})
+		out, err := server.EchoRoutingTemplates(ctx, in)
+		if err != nil {
+			t.Fatalf("EchoRoutingTemplates(%v) returned unexpected error: %v", in, err)
+		}
+		if out.GetContent() != in.GetContent() ||
+			out.GetTrailingSlashHeader() != in.GetTrailingSlashHeader() ||
+			out.GetShorthandHeader() != in.GetShorthandHeader() ||
+			out.GetColonVerbHeader() != in.GetColonVerbHeader() ||
+			out.GetDotLiteralHeader() != in.GetDotLiteralHeader() {
+			t.Errorf("EchoRoutingTemplates(%v) = %v, want matching fields", in, out)
+		}
+		mockStream.verify(true)
+	}
+}
+
 func TestEcho_error(t *testing.T) {
 	table := []codes.Code{codes.Canceled, codes.InvalidArgument}
 

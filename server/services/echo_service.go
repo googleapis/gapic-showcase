@@ -64,6 +64,18 @@ func (s *echoServerImpl) EchoImplicitRouting(ctx context.Context, in *pb.EchoImp
 	}, nil
 }
 
+func (s *echoServerImpl) EchoRoutingTemplates(ctx context.Context, in *pb.EchoRoutingTemplatesRequest) (*pb.EchoRoutingTemplatesResponse, error) {
+	echoHeaders(ctx)
+	echoTrailers(ctx)
+	return &pb.EchoRoutingTemplatesResponse{
+		Content:             in.GetContent(),
+		TrailingSlashHeader: in.GetTrailingSlashHeader(),
+		ShorthandHeader:     in.GetShorthandHeader(),
+		ColonVerbHeader:     in.GetColonVerbHeader(),
+		DotLiteralHeader:    in.GetDotLiteralHeader(),
+	}, nil
+}
+
 func (s *echoServerImpl) EchoErrorDetails(ctx context.Context, in *pb.EchoErrorDetailsRequest) (*pb.EchoErrorDetailsResponse, error) {
 	var singleDetailError *pb.EchoErrorDetailsResponse_SingleDetail
 	singleDetailText := in.GetSingleDetailText()
