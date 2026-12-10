@@ -1,5 +1,13 @@
 # Release History
 
+## [0.47.1](https://github.com/googleapis/gapic-showcase/compare/v0.47.0...v0.47.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ci:** Set yoshi-code-bot as git author for regen PRs ([#1716](https://github.com/googleapis/gapic-showcase/issues/1716)) ([70ef328](https://github.com/googleapis/gapic-showcase/commit/70ef3289c44fe0b558817e1df9a918d6c4e39efd))
+* **ci:** Verify generated sources are up to date in presubmit ([#1722](https://github.com/googleapis/gapic-showcase/issues/1722)) ([aa508d1](https://github.com/googleapis/gapic-showcase/commit/aa508d1ea8c5f38731b76ae4f61d31a1a07906b2))
+
 ## [0.47.0](https://github.com/googleapis/gapic-showcase/compare/v0.46.0...v0.47.0) (2026-12-09)
 
 
