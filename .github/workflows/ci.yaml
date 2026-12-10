@@ -14,8 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      modified_files: ${{ steps.mod.outputs.modified_files }}
     steps:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
       with:
@@ -24,7 +22,7 @@ jobs:
       uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
       with:
         version: "34.1"
-    # Pinned tool versions ensure reproducible builds and prevent unexpected diffs in automated PRs.
+    # Pinned tool versions ensure reproducible builds and prevent unexpected diffs.
     - name: Install external generators
       run: |
         go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
@@ -40,24 +38,17 @@ jobs:
       run: go install ./util/cmd/protoc-gen-go_rest_server
     - name: Regenerate sources
       run: go run ./util/cmd/compile_protos
-    - name: Capture modified files
-      id: mod
+    - name: Verify generated sources are up to date
       run: |
-        readarray -t files < <(git ls-files --deleted --modified --other --directory --exclude-standard cmd client server/genproto server/genrest)
-        echo "modified_files=${files[@]}" >> "$GITHUB_OUTPUT"
-    - name: Prepare regenerated sources
-
-      if: steps.mod.outputs.modified_files
-      env:
-        MODIFIED_FILES: ${{ steps.mod.outputs.modified_files }}
-      run: tar czf regen.tgz $MODIFIED_FILES
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-      if: steps.mod.outputs.modified_files
-      with:
-        name: regenerated-sources
-        path: regen.tgz
+        if [ -n "$(git status --porcelain --untracked-files=all -- cmd client server/genproto server/genrest)" ]; then
+          echo "ERROR: Generated sources are out of date. Please regenerate them using the pinned tool versions in .github/workflows/ci.yaml:"
+          echo "  go install ./util/cmd/protoc-gen-go_rest_server && go run ./util/cmd/compile_protos"
+          echo ""
+          git status --short --untracked-files=all -- cmd client server/genproto server/genrest
+          git diff -- cmd client server/genproto server/genrest
+          exit 1
+        fi
   lint:
-    needs: regenerate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -66,15 +57,6 @@ jobs:
       with:
         go-version: '1.27'
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-      if: needs.regenerate.outputs.modified_files
-      with:
-        name: regenerated-sources
-    - name: Expand regen archive
-      if: needs.regenerate.outputs.modified_files
-      run: |
-        tar xvzf regen.tgz
-        rm regen.tgz
     - name: Check formatting
       run: gofmt -l ./server/services > gofmt.txt && ! [ -s gofmt.txt ]
       if: ${{ always() }}
@@ -94,7 +76,6 @@ jobs:
           gofmt.txt
           govet.txt
   tests:
-    needs: regenerate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -103,15 +84,6 @@ jobs:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
       with:
         go-version: '1.27'
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-      if: needs.regenerate.outputs.modified_files
-      with:
-        name: regenerated-sources
-    - name: Expand regen archive
-      if: needs.regenerate.outputs.modified_files
-      run: |
-        tar xvzf regen.tgz
-        rm regen.tgz
     - name: Run mod tidy
       run: go mod tidy
     - name: Build the code
@@ -121,7 +93,6 @@ jobs:
     - name: Run server coverage
       run: go test ./server/... -coverprofile=coverage.txt -covermode=atomic
   probes:
-    needs: regenerate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -130,15 +101,6 @@ jobs:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
       with:
         go-version: '1.27'
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-      if: needs.regenerate.outputs.modified_files
-      with:
-        name: regenerated-sources
-    - name: Expand regen archive
-      if: needs.regenerate.outputs.modified_files
-      run: |
-        tar xvzf regen.tgz
-        rm regen.tgz
     - name: Run mod tidy
       run: go mod tidy
     - name: Install gapic-showcase CLI
@@ -172,38 +134,3 @@ jobs:
         node -e "require('google-proto-files').loadSync('schema/google/showcase/v1beta1/testing.proto');"
         node -e "require('google-proto-files').loadSync('schema/google/showcase/v1beta1/compliance.proto');"
         node -e "require('google-proto-files').loadSync('schema/google/showcase/v1beta1/sequence.proto');"
-  push-generated-sources:
-    needs: [regenerate, lint, tests, probes]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    if: github.ref == 'refs/heads/main' && needs.regenerate.outputs.modified_files
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      with:
-        ref: main
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-      with:
-        name: regenerated-sources
-    - name: Expand regen archive
-      run: |
-        tar xvzf regen.tgz
-        rm regen.tgz
-    - name: Push regenerated sources and open PR
-      env:
-        GH_TOKEN: ${{ secrets.YOSHI_CODE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-      run: |
-        gh auth setup-git
-        git config user.name "yoshi-code-bot"
-        git config user.email "70984784+yoshi-code-bot@users.noreply.github.com"
-        git checkout -B regen
-        git add -A
-        git commit -m "chore: regenerate sources"
-        git push -f origin regen
-        gh pr create \
-          --title "chore: regenerate sources" \
-          --body "Regenerated sources resulting from most recent commit to main" \
-          --base main \
-          --head regen \
-          --label automerge || gh pr edit regen --add-label automerge || true
