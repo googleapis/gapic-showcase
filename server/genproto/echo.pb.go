@@ -300,6 +300,136 @@ func (x *EchoResponse) GetOtherRequestId() string {
 	return ""
 }
 
+// The request message for the EchoImplicitRouting method.
+type EchoImplicitRoutingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional. The content to be echoed by the server.
+	Content string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	// Optional. A parent resource name bound only in `additional_bindings`
+	// (e.g., `projects/*` or `organizations/*`).
+	Parent string `protobuf:"bytes,2,opt,name=parent,proto3" json:"parent,omitempty"`
+	// Optional. A destination parent resource name bound alongside `parent` in
+	// `additional_bindings` (e.g., `organizations/*`).
+	DestinationParent string `protobuf:"bytes,3,opt,name=destination_parent,json=destinationParent,proto3" json:"destination_parent,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *EchoImplicitRoutingRequest) Reset() {
+	*x = EchoImplicitRoutingRequest{}
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EchoImplicitRoutingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EchoImplicitRoutingRequest) ProtoMessage() {}
+
+func (x *EchoImplicitRoutingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EchoImplicitRoutingRequest.ProtoReflect.Descriptor instead.
+func (*EchoImplicitRoutingRequest) Descriptor() ([]byte, []int) {
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *EchoImplicitRoutingRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *EchoImplicitRoutingRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
+func (x *EchoImplicitRoutingRequest) GetDestinationParent() string {
+	if x != nil {
+		return x.DestinationParent
+	}
+	return ""
+}
+
+// The response message for the EchoImplicitRouting method.
+type EchoImplicitRoutingResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The content specified in the request.
+	Content string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	// The parent specified in the request.
+	Parent string `protobuf:"bytes,2,opt,name=parent,proto3" json:"parent,omitempty"`
+	// The destination_parent specified in the request.
+	DestinationParent string `protobuf:"bytes,3,opt,name=destination_parent,json=destinationParent,proto3" json:"destination_parent,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *EchoImplicitRoutingResponse) Reset() {
+	*x = EchoImplicitRoutingResponse{}
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EchoImplicitRoutingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EchoImplicitRoutingResponse) ProtoMessage() {}
+
+func (x *EchoImplicitRoutingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EchoImplicitRoutingResponse.ProtoReflect.Descriptor instead.
+func (*EchoImplicitRoutingResponse) Descriptor() ([]byte, []int) {
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *EchoImplicitRoutingResponse) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *EchoImplicitRoutingResponse) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
+func (x *EchoImplicitRoutingResponse) GetDestinationParent() string {
+	if x != nil {
+		return x.DestinationParent
+	}
+	return ""
+}
+
 // The request message used for the EchoErrorDetails method.
 type EchoErrorDetailsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -315,7 +445,7 @@ type EchoErrorDetailsRequest struct {
 
 func (x *EchoErrorDetailsRequest) Reset() {
 	*x = EchoErrorDetailsRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[2]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -327,7 +457,7 @@ func (x *EchoErrorDetailsRequest) String() string {
 func (*EchoErrorDetailsRequest) ProtoMessage() {}
 
 func (x *EchoErrorDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[2]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -340,7 +470,7 @@ func (x *EchoErrorDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EchoErrorDetailsRequest.ProtoReflect.Descriptor instead.
 func (*EchoErrorDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{2}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *EchoErrorDetailsRequest) GetSingleDetailText() string {
@@ -368,7 +498,7 @@ type EchoErrorDetailsResponse struct {
 
 func (x *EchoErrorDetailsResponse) Reset() {
 	*x = EchoErrorDetailsResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[3]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -380,7 +510,7 @@ func (x *EchoErrorDetailsResponse) String() string {
 func (*EchoErrorDetailsResponse) ProtoMessage() {}
 
 func (x *EchoErrorDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[3]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -393,7 +523,7 @@ func (x *EchoErrorDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EchoErrorDetailsResponse.ProtoReflect.Descriptor instead.
 func (*EchoErrorDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{3}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *EchoErrorDetailsResponse) GetSingleDetail() *EchoErrorDetailsResponse_SingleDetail {
@@ -419,7 +549,7 @@ type ErrorWithSingleDetail struct {
 
 func (x *ErrorWithSingleDetail) Reset() {
 	*x = ErrorWithSingleDetail{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[4]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -431,7 +561,7 @@ func (x *ErrorWithSingleDetail) String() string {
 func (*ErrorWithSingleDetail) ProtoMessage() {}
 
 func (x *ErrorWithSingleDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[4]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -444,7 +574,7 @@ func (x *ErrorWithSingleDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorWithSingleDetail.ProtoReflect.Descriptor instead.
 func (*ErrorWithSingleDetail) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{4}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ErrorWithSingleDetail) GetDetails() *anypb.Any {
@@ -463,7 +593,7 @@ type ErrorWithMultipleDetails struct {
 
 func (x *ErrorWithMultipleDetails) Reset() {
 	*x = ErrorWithMultipleDetails{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[5]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -475,7 +605,7 @@ func (x *ErrorWithMultipleDetails) String() string {
 func (*ErrorWithMultipleDetails) ProtoMessage() {}
 
 func (x *ErrorWithMultipleDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[5]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -488,7 +618,7 @@ func (x *ErrorWithMultipleDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorWithMultipleDetails.ProtoReflect.Descriptor instead.
 func (*ErrorWithMultipleDetails) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{5}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ErrorWithMultipleDetails) GetDetails() []*anypb.Any {
@@ -510,7 +640,7 @@ type PoetryError struct {
 
 func (x *PoetryError) Reset() {
 	*x = PoetryError{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[6]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -522,7 +652,7 @@ func (x *PoetryError) String() string {
 func (*PoetryError) ProtoMessage() {}
 
 func (x *PoetryError) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[6]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -535,7 +665,7 @@ func (x *PoetryError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoetryError.ProtoReflect.Descriptor instead.
 func (*PoetryError) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{6}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PoetryError) GetPoem() string {
@@ -557,7 +687,7 @@ type FailEchoWithDetailsRequest struct {
 
 func (x *FailEchoWithDetailsRequest) Reset() {
 	*x = FailEchoWithDetailsRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[7]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -569,7 +699,7 @@ func (x *FailEchoWithDetailsRequest) String() string {
 func (*FailEchoWithDetailsRequest) ProtoMessage() {}
 
 func (x *FailEchoWithDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[7]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -582,7 +712,7 @@ func (x *FailEchoWithDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailEchoWithDetailsRequest.ProtoReflect.Descriptor instead.
 func (*FailEchoWithDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{7}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *FailEchoWithDetailsRequest) GetMessage() string {
@@ -602,7 +732,7 @@ type FailEchoWithDetailsResponse struct {
 
 func (x *FailEchoWithDetailsResponse) Reset() {
 	*x = FailEchoWithDetailsResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[8]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +744,7 @@ func (x *FailEchoWithDetailsResponse) String() string {
 func (*FailEchoWithDetailsResponse) ProtoMessage() {}
 
 func (x *FailEchoWithDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[8]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +757,7 @@ func (x *FailEchoWithDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailEchoWithDetailsResponse.ProtoReflect.Descriptor instead.
 func (*FailEchoWithDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{8}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{10}
 }
 
 // The request message for the Expand method.
@@ -645,7 +775,7 @@ type ExpandRequest struct {
 
 func (x *ExpandRequest) Reset() {
 	*x = ExpandRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[9]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +787,7 @@ func (x *ExpandRequest) String() string {
 func (*ExpandRequest) ProtoMessage() {}
 
 func (x *ExpandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[9]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +800,7 @@ func (x *ExpandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpandRequest.ProtoReflect.Descriptor instead.
 func (*ExpandRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{9}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ExpandRequest) GetContent() string {
@@ -709,7 +839,7 @@ type PagedExpandRequest struct {
 
 func (x *PagedExpandRequest) Reset() {
 	*x = PagedExpandRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[10]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +851,7 @@ func (x *PagedExpandRequest) String() string {
 func (*PagedExpandRequest) ProtoMessage() {}
 
 func (x *PagedExpandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[10]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +864,7 @@ func (x *PagedExpandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PagedExpandRequest.ProtoReflect.Descriptor instead.
 func (*PagedExpandRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{10}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PagedExpandRequest) GetContent() string {
@@ -777,7 +907,7 @@ type PagedExpandLegacyRequest struct {
 
 func (x *PagedExpandLegacyRequest) Reset() {
 	*x = PagedExpandLegacyRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[11]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +919,7 @@ func (x *PagedExpandLegacyRequest) String() string {
 func (*PagedExpandLegacyRequest) ProtoMessage() {}
 
 func (x *PagedExpandLegacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[11]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +932,7 @@ func (x *PagedExpandLegacyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PagedExpandLegacyRequest.ProtoReflect.Descriptor instead.
 func (*PagedExpandLegacyRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{11}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PagedExpandLegacyRequest) GetContent() string {
@@ -839,7 +969,7 @@ type PagedExpandResponse struct {
 
 func (x *PagedExpandResponse) Reset() {
 	*x = PagedExpandResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[12]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -851,7 +981,7 @@ func (x *PagedExpandResponse) String() string {
 func (*PagedExpandResponse) ProtoMessage() {}
 
 func (x *PagedExpandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[12]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -864,7 +994,7 @@ func (x *PagedExpandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PagedExpandResponse.ProtoReflect.Descriptor instead.
 func (*PagedExpandResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{12}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PagedExpandResponse) GetResponses() []*EchoResponse {
@@ -891,7 +1021,7 @@ type PagedExpandResponseList struct {
 
 func (x *PagedExpandResponseList) Reset() {
 	*x = PagedExpandResponseList{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[13]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -903,7 +1033,7 @@ func (x *PagedExpandResponseList) String() string {
 func (*PagedExpandResponseList) ProtoMessage() {}
 
 func (x *PagedExpandResponseList) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[13]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -916,7 +1046,7 @@ func (x *PagedExpandResponseList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PagedExpandResponseList.ProtoReflect.Descriptor instead.
 func (*PagedExpandResponseList) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{13}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PagedExpandResponseList) GetWords() []string {
@@ -940,7 +1070,7 @@ type PagedExpandLegacyMappedResponse struct {
 
 func (x *PagedExpandLegacyMappedResponse) Reset() {
 	*x = PagedExpandLegacyMappedResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[14]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1082,7 @@ func (x *PagedExpandLegacyMappedResponse) String() string {
 func (*PagedExpandLegacyMappedResponse) ProtoMessage() {}
 
 func (x *PagedExpandLegacyMappedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[14]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1095,7 @@ func (x *PagedExpandLegacyMappedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PagedExpandLegacyMappedResponse.ProtoReflect.Descriptor instead.
 func (*PagedExpandLegacyMappedResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{14}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PagedExpandLegacyMappedResponse) GetAlphabetized() map[string]*PagedExpandResponseList {
@@ -1001,7 +1131,7 @@ type WaitRequest struct {
 
 func (x *WaitRequest) Reset() {
 	*x = WaitRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[15]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1143,7 @@ func (x *WaitRequest) String() string {
 func (*WaitRequest) ProtoMessage() {}
 
 func (x *WaitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[15]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1156,7 @@ func (x *WaitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitRequest.ProtoReflect.Descriptor instead.
 func (*WaitRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{15}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *WaitRequest) GetEnd() isWaitRequest_End {
@@ -1127,7 +1257,7 @@ type WaitResponse struct {
 
 func (x *WaitResponse) Reset() {
 	*x = WaitResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[16]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1139,7 +1269,7 @@ func (x *WaitResponse) String() string {
 func (*WaitResponse) ProtoMessage() {}
 
 func (x *WaitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[16]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1152,7 +1282,7 @@ func (x *WaitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitResponse.ProtoReflect.Descriptor instead.
 func (*WaitResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{16}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *WaitResponse) GetContent() string {
@@ -1173,7 +1303,7 @@ type WaitMetadata struct {
 
 func (x *WaitMetadata) Reset() {
 	*x = WaitMetadata{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[17]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1185,7 +1315,7 @@ func (x *WaitMetadata) String() string {
 func (*WaitMetadata) ProtoMessage() {}
 
 func (x *WaitMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[17]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1198,7 +1328,7 @@ func (x *WaitMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitMetadata.ProtoReflect.Descriptor instead.
 func (*WaitMetadata) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{17}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WaitMetadata) GetEndTime() *timestamppb.Timestamp {
@@ -1224,7 +1354,7 @@ type BlockRequest struct {
 
 func (x *BlockRequest) Reset() {
 	*x = BlockRequest{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[18]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1236,7 +1366,7 @@ func (x *BlockRequest) String() string {
 func (*BlockRequest) ProtoMessage() {}
 
 func (x *BlockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[18]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1249,7 +1379,7 @@ func (x *BlockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockRequest.ProtoReflect.Descriptor instead.
 func (*BlockRequest) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{18}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *BlockRequest) GetResponseDelay() *durationpb.Duration {
@@ -1315,7 +1445,7 @@ type BlockResponse struct {
 
 func (x *BlockResponse) Reset() {
 	*x = BlockResponse{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[19]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1327,7 +1457,7 @@ func (x *BlockResponse) String() string {
 func (*BlockResponse) ProtoMessage() {}
 
 func (x *BlockResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[19]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1340,7 +1470,7 @@ func (x *BlockResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockResponse.ProtoReflect.Descriptor instead.
 func (*BlockResponse) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{19}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *BlockResponse) GetContent() string {
@@ -1359,7 +1489,7 @@ type EchoErrorDetailsResponse_SingleDetail struct {
 
 func (x *EchoErrorDetailsResponse_SingleDetail) Reset() {
 	*x = EchoErrorDetailsResponse_SingleDetail{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[20]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1501,7 @@ func (x *EchoErrorDetailsResponse_SingleDetail) String() string {
 func (*EchoErrorDetailsResponse_SingleDetail) ProtoMessage() {}
 
 func (x *EchoErrorDetailsResponse_SingleDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[20]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1514,7 @@ func (x *EchoErrorDetailsResponse_SingleDetail) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use EchoErrorDetailsResponse_SingleDetail.ProtoReflect.Descriptor instead.
 func (*EchoErrorDetailsResponse_SingleDetail) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{3, 0}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{5, 0}
 }
 
 func (x *EchoErrorDetailsResponse_SingleDetail) GetError() *ErrorWithSingleDetail {
@@ -1403,7 +1533,7 @@ type EchoErrorDetailsResponse_MultipleDetails struct {
 
 func (x *EchoErrorDetailsResponse_MultipleDetails) Reset() {
 	*x = EchoErrorDetailsResponse_MultipleDetails{}
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[21]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1545,7 @@ func (x *EchoErrorDetailsResponse_MultipleDetails) String() string {
 func (*EchoErrorDetailsResponse_MultipleDetails) ProtoMessage() {}
 
 func (x *EchoErrorDetailsResponse_MultipleDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[21]
+	mi := &file_google_showcase_v1beta1_echo_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1558,7 @@ func (x *EchoErrorDetailsResponse_MultipleDetails) ProtoReflect() protoreflect.M
 
 // Deprecated: Use EchoErrorDetailsResponse_MultipleDetails.ProtoReflect.Descriptor instead.
 func (*EchoErrorDetailsResponse_MultipleDetails) Descriptor() ([]byte, []int) {
-	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{3, 1}
+	return file_google_showcase_v1beta1_echo_proto_rawDescGZIP(), []int{5, 1}
 }
 
 func (x *EchoErrorDetailsResponse_MultipleDetails) GetError() *ErrorWithMultipleDetails {
@@ -1460,7 +1590,15 @@ const file_google_showcase_v1beta1_echo_proto_rawDesc = "" +
 	"\bseverity\x18\x02 \x01(\x0e2!.google.showcase.v1beta1.SeverityR\bseverity\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x03 \x01(\tR\trequestId\x12(\n" +
-	"\x10other_request_id\x18\x04 \x01(\tR\x0eotherRequestId\"s\n" +
+	"\x10other_request_id\x18\x04 \x01(\tR\x0eotherRequestId\"}\n" +
+	"\x1aEchoImplicitRoutingRequest\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\x12\x16\n" +
+	"\x06parent\x18\x02 \x01(\tR\x06parent\x12-\n" +
+	"\x12destination_parent\x18\x03 \x01(\tR\x11destinationParent\"~\n" +
+	"\x1bEchoImplicitRoutingResponse\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\x12\x16\n" +
+	"\x06parent\x18\x02 \x01(\tR\x06parent\x12-\n" +
+	"\x12destination_parent\x18\x03 \x01(\tR\x11destinationParent\"s\n" +
 	"\x17EchoErrorDetailsRequest\x12,\n" +
 	"\x12single_detail_text\x18\x01 \x01(\tR\x10singleDetailText\x12*\n" +
 	"\x11multi_detail_text\x18\x02 \x03(\tR\x0fmultiDetailText\"\x9f\x03\n" +
@@ -1531,7 +1669,7 @@ const file_google_showcase_v1beta1_echo_proto_rawDesc = "" +
 	"\tNECESSARY\x10\x01\x12\n" +
 	"\n" +
 	"\x06URGENT\x10\x02\x12\f\n" +
-	"\bCRITICAL\x10\x032\xf3\x0e\n" +
+	"\bCRITICAL\x10\x032\xf4\x11\n" +
 	"\x04Echo\x12\x94\x03\n" +
 	"\x04Echo\x12$.google.showcase.v1beta1.EchoRequest\x1a%.google.showcase.v1beta1.EchoResponse\"\xbe\x02\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1beta1/echo:echo\x8a\xd3\xe4\x93\x02\x9a\x02\x12\b\n" +
 	"\x06header\x12\x19\n" +
@@ -1541,7 +1679,8 @@ const file_google_showcase_v1beta1_echo_proto_rawDesc = "" +
 	"\x06header\x12&{table_name=projects/*/instances/*/**}\x121\n" +
 	"\x06header\x12'projects/*/{instance_id=instances/*}/**\x12\x18\n" +
 	"\fother_header\x12\b{baz=**}\x12#\n" +
-	"\fother_header\x12\x13{qux=projects/*}/**\x12\xb3\x01\n" +
+	"\fother_header\x12\x13{qux=projects/*}/**\x12\xfe\x02\n" +
+	"\x13EchoImplicitRouting\x123.google.showcase.v1beta1.EchoImplicitRoutingRequest\x1a4.google.showcase.v1beta1.EchoImplicitRoutingResponse\"\xfb\x01\x82\xd3\xe4\x93\x02\xf4\x01:\x01*Z6:\x01*\"1/v1beta1/{parent=projects/*}/echo:implicitRoutingZ;:\x01*\"6/v1beta1/{parent=organizations/*}/echo:implicitRoutingZ[:\x01*\"V/v1beta1/{destination_parent=organizations/*}/{parent=projects/*}/echo:implicitRouting\"\x1d/v1beta1/echo:implicitRouting\x12\xb3\x01\n" +
 	"\x10EchoErrorDetails\x120.google.showcase.v1beta1.EchoErrorDetailsRequest\x1a1.google.showcase.v1beta1.EchoErrorDetailsResponse\":\xdaA\x11multi_detail_text\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1beta1/echo:error-details\x12\xaa\x01\n" +
 	"\x13FailEchoWithDetails\x123.google.showcase.v1beta1.FailEchoWithDetailsRequest\x1a4.google.showcase.v1beta1.FailEchoWithDetailsResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1beta1/echo:failWithDetails\x12\x8a\x01\n" +
 	"\x06Expand\x12&.google.showcase.v1beta1.ExpandRequest\x1a%.google.showcase.v1beta1.EchoResponse\"/\xdaA\rcontent,error\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1beta1/echo:expand0\x01\x12z\n" +
@@ -1568,85 +1707,89 @@ func file_google_showcase_v1beta1_echo_proto_rawDescGZIP() []byte {
 }
 
 var file_google_showcase_v1beta1_echo_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_google_showcase_v1beta1_echo_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_google_showcase_v1beta1_echo_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_google_showcase_v1beta1_echo_proto_goTypes = []any{
 	(Severity)(0),                                    // 0: google.showcase.v1beta1.Severity
 	(*EchoRequest)(nil),                              // 1: google.showcase.v1beta1.EchoRequest
 	(*EchoResponse)(nil),                             // 2: google.showcase.v1beta1.EchoResponse
-	(*EchoErrorDetailsRequest)(nil),                  // 3: google.showcase.v1beta1.EchoErrorDetailsRequest
-	(*EchoErrorDetailsResponse)(nil),                 // 4: google.showcase.v1beta1.EchoErrorDetailsResponse
-	(*ErrorWithSingleDetail)(nil),                    // 5: google.showcase.v1beta1.ErrorWithSingleDetail
-	(*ErrorWithMultipleDetails)(nil),                 // 6: google.showcase.v1beta1.ErrorWithMultipleDetails
-	(*PoetryError)(nil),                              // 7: google.showcase.v1beta1.PoetryError
-	(*FailEchoWithDetailsRequest)(nil),               // 8: google.showcase.v1beta1.FailEchoWithDetailsRequest
-	(*FailEchoWithDetailsResponse)(nil),              // 9: google.showcase.v1beta1.FailEchoWithDetailsResponse
-	(*ExpandRequest)(nil),                            // 10: google.showcase.v1beta1.ExpandRequest
-	(*PagedExpandRequest)(nil),                       // 11: google.showcase.v1beta1.PagedExpandRequest
-	(*PagedExpandLegacyRequest)(nil),                 // 12: google.showcase.v1beta1.PagedExpandLegacyRequest
-	(*PagedExpandResponse)(nil),                      // 13: google.showcase.v1beta1.PagedExpandResponse
-	(*PagedExpandResponseList)(nil),                  // 14: google.showcase.v1beta1.PagedExpandResponseList
-	(*PagedExpandLegacyMappedResponse)(nil),          // 15: google.showcase.v1beta1.PagedExpandLegacyMappedResponse
-	(*WaitRequest)(nil),                              // 16: google.showcase.v1beta1.WaitRequest
-	(*WaitResponse)(nil),                             // 17: google.showcase.v1beta1.WaitResponse
-	(*WaitMetadata)(nil),                             // 18: google.showcase.v1beta1.WaitMetadata
-	(*BlockRequest)(nil),                             // 19: google.showcase.v1beta1.BlockRequest
-	(*BlockResponse)(nil),                            // 20: google.showcase.v1beta1.BlockResponse
-	(*EchoErrorDetailsResponse_SingleDetail)(nil),    // 21: google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail
-	(*EchoErrorDetailsResponse_MultipleDetails)(nil), // 22: google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails
-	nil,                             // 23: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry
-	(*status.Status)(nil),           // 24: google.rpc.Status
-	(*anypb.Any)(nil),               // 25: google.protobuf.Any
-	(*durationpb.Duration)(nil),     // 26: google.protobuf.Duration
-	(*timestamppb.Timestamp)(nil),   // 27: google.protobuf.Timestamp
-	(*longrunningpb.Operation)(nil), // 28: google.longrunning.Operation
+	(*EchoImplicitRoutingRequest)(nil),               // 3: google.showcase.v1beta1.EchoImplicitRoutingRequest
+	(*EchoImplicitRoutingResponse)(nil),              // 4: google.showcase.v1beta1.EchoImplicitRoutingResponse
+	(*EchoErrorDetailsRequest)(nil),                  // 5: google.showcase.v1beta1.EchoErrorDetailsRequest
+	(*EchoErrorDetailsResponse)(nil),                 // 6: google.showcase.v1beta1.EchoErrorDetailsResponse
+	(*ErrorWithSingleDetail)(nil),                    // 7: google.showcase.v1beta1.ErrorWithSingleDetail
+	(*ErrorWithMultipleDetails)(nil),                 // 8: google.showcase.v1beta1.ErrorWithMultipleDetails
+	(*PoetryError)(nil),                              // 9: google.showcase.v1beta1.PoetryError
+	(*FailEchoWithDetailsRequest)(nil),               // 10: google.showcase.v1beta1.FailEchoWithDetailsRequest
+	(*FailEchoWithDetailsResponse)(nil),              // 11: google.showcase.v1beta1.FailEchoWithDetailsResponse
+	(*ExpandRequest)(nil),                            // 12: google.showcase.v1beta1.ExpandRequest
+	(*PagedExpandRequest)(nil),                       // 13: google.showcase.v1beta1.PagedExpandRequest
+	(*PagedExpandLegacyRequest)(nil),                 // 14: google.showcase.v1beta1.PagedExpandLegacyRequest
+	(*PagedExpandResponse)(nil),                      // 15: google.showcase.v1beta1.PagedExpandResponse
+	(*PagedExpandResponseList)(nil),                  // 16: google.showcase.v1beta1.PagedExpandResponseList
+	(*PagedExpandLegacyMappedResponse)(nil),          // 17: google.showcase.v1beta1.PagedExpandLegacyMappedResponse
+	(*WaitRequest)(nil),                              // 18: google.showcase.v1beta1.WaitRequest
+	(*WaitResponse)(nil),                             // 19: google.showcase.v1beta1.WaitResponse
+	(*WaitMetadata)(nil),                             // 20: google.showcase.v1beta1.WaitMetadata
+	(*BlockRequest)(nil),                             // 21: google.showcase.v1beta1.BlockRequest
+	(*BlockResponse)(nil),                            // 22: google.showcase.v1beta1.BlockResponse
+	(*EchoErrorDetailsResponse_SingleDetail)(nil),    // 23: google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail
+	(*EchoErrorDetailsResponse_MultipleDetails)(nil), // 24: google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails
+	nil,                             // 25: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry
+	(*status.Status)(nil),           // 26: google.rpc.Status
+	(*anypb.Any)(nil),               // 27: google.protobuf.Any
+	(*durationpb.Duration)(nil),     // 28: google.protobuf.Duration
+	(*timestamppb.Timestamp)(nil),   // 29: google.protobuf.Timestamp
+	(*longrunningpb.Operation)(nil), // 30: google.longrunning.Operation
 }
 var file_google_showcase_v1beta1_echo_proto_depIdxs = []int32{
-	24, // 0: google.showcase.v1beta1.EchoRequest.error:type_name -> google.rpc.Status
+	26, // 0: google.showcase.v1beta1.EchoRequest.error:type_name -> google.rpc.Status
 	0,  // 1: google.showcase.v1beta1.EchoRequest.severity:type_name -> google.showcase.v1beta1.Severity
 	0,  // 2: google.showcase.v1beta1.EchoResponse.severity:type_name -> google.showcase.v1beta1.Severity
-	21, // 3: google.showcase.v1beta1.EchoErrorDetailsResponse.single_detail:type_name -> google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail
-	22, // 4: google.showcase.v1beta1.EchoErrorDetailsResponse.multiple_details:type_name -> google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails
-	25, // 5: google.showcase.v1beta1.ErrorWithSingleDetail.details:type_name -> google.protobuf.Any
-	25, // 6: google.showcase.v1beta1.ErrorWithMultipleDetails.details:type_name -> google.protobuf.Any
-	24, // 7: google.showcase.v1beta1.ExpandRequest.error:type_name -> google.rpc.Status
-	26, // 8: google.showcase.v1beta1.ExpandRequest.stream_wait_time:type_name -> google.protobuf.Duration
+	23, // 3: google.showcase.v1beta1.EchoErrorDetailsResponse.single_detail:type_name -> google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail
+	24, // 4: google.showcase.v1beta1.EchoErrorDetailsResponse.multiple_details:type_name -> google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails
+	27, // 5: google.showcase.v1beta1.ErrorWithSingleDetail.details:type_name -> google.protobuf.Any
+	27, // 6: google.showcase.v1beta1.ErrorWithMultipleDetails.details:type_name -> google.protobuf.Any
+	26, // 7: google.showcase.v1beta1.ExpandRequest.error:type_name -> google.rpc.Status
+	28, // 8: google.showcase.v1beta1.ExpandRequest.stream_wait_time:type_name -> google.protobuf.Duration
 	2,  // 9: google.showcase.v1beta1.PagedExpandResponse.responses:type_name -> google.showcase.v1beta1.EchoResponse
-	23, // 10: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.alphabetized:type_name -> google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry
-	27, // 11: google.showcase.v1beta1.WaitRequest.end_time:type_name -> google.protobuf.Timestamp
-	26, // 12: google.showcase.v1beta1.WaitRequest.ttl:type_name -> google.protobuf.Duration
-	24, // 13: google.showcase.v1beta1.WaitRequest.error:type_name -> google.rpc.Status
-	17, // 14: google.showcase.v1beta1.WaitRequest.success:type_name -> google.showcase.v1beta1.WaitResponse
-	27, // 15: google.showcase.v1beta1.WaitMetadata.end_time:type_name -> google.protobuf.Timestamp
-	26, // 16: google.showcase.v1beta1.BlockRequest.response_delay:type_name -> google.protobuf.Duration
-	24, // 17: google.showcase.v1beta1.BlockRequest.error:type_name -> google.rpc.Status
-	20, // 18: google.showcase.v1beta1.BlockRequest.success:type_name -> google.showcase.v1beta1.BlockResponse
-	5,  // 19: google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail.error:type_name -> google.showcase.v1beta1.ErrorWithSingleDetail
-	6,  // 20: google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails.error:type_name -> google.showcase.v1beta1.ErrorWithMultipleDetails
-	14, // 21: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry.value:type_name -> google.showcase.v1beta1.PagedExpandResponseList
+	25, // 10: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.alphabetized:type_name -> google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry
+	29, // 11: google.showcase.v1beta1.WaitRequest.end_time:type_name -> google.protobuf.Timestamp
+	28, // 12: google.showcase.v1beta1.WaitRequest.ttl:type_name -> google.protobuf.Duration
+	26, // 13: google.showcase.v1beta1.WaitRequest.error:type_name -> google.rpc.Status
+	19, // 14: google.showcase.v1beta1.WaitRequest.success:type_name -> google.showcase.v1beta1.WaitResponse
+	29, // 15: google.showcase.v1beta1.WaitMetadata.end_time:type_name -> google.protobuf.Timestamp
+	28, // 16: google.showcase.v1beta1.BlockRequest.response_delay:type_name -> google.protobuf.Duration
+	26, // 17: google.showcase.v1beta1.BlockRequest.error:type_name -> google.rpc.Status
+	22, // 18: google.showcase.v1beta1.BlockRequest.success:type_name -> google.showcase.v1beta1.BlockResponse
+	7,  // 19: google.showcase.v1beta1.EchoErrorDetailsResponse.SingleDetail.error:type_name -> google.showcase.v1beta1.ErrorWithSingleDetail
+	8,  // 20: google.showcase.v1beta1.EchoErrorDetailsResponse.MultipleDetails.error:type_name -> google.showcase.v1beta1.ErrorWithMultipleDetails
+	16, // 21: google.showcase.v1beta1.PagedExpandLegacyMappedResponse.AlphabetizedEntry.value:type_name -> google.showcase.v1beta1.PagedExpandResponseList
 	1,  // 22: google.showcase.v1beta1.Echo.Echo:input_type -> google.showcase.v1beta1.EchoRequest
-	3,  // 23: google.showcase.v1beta1.Echo.EchoErrorDetails:input_type -> google.showcase.v1beta1.EchoErrorDetailsRequest
-	8,  // 24: google.showcase.v1beta1.Echo.FailEchoWithDetails:input_type -> google.showcase.v1beta1.FailEchoWithDetailsRequest
-	10, // 25: google.showcase.v1beta1.Echo.Expand:input_type -> google.showcase.v1beta1.ExpandRequest
-	1,  // 26: google.showcase.v1beta1.Echo.Collect:input_type -> google.showcase.v1beta1.EchoRequest
-	1,  // 27: google.showcase.v1beta1.Echo.Chat:input_type -> google.showcase.v1beta1.EchoRequest
-	11, // 28: google.showcase.v1beta1.Echo.PagedExpand:input_type -> google.showcase.v1beta1.PagedExpandRequest
-	12, // 29: google.showcase.v1beta1.Echo.PagedExpandLegacy:input_type -> google.showcase.v1beta1.PagedExpandLegacyRequest
-	11, // 30: google.showcase.v1beta1.Echo.PagedExpandLegacyMapped:input_type -> google.showcase.v1beta1.PagedExpandRequest
-	16, // 31: google.showcase.v1beta1.Echo.Wait:input_type -> google.showcase.v1beta1.WaitRequest
-	19, // 32: google.showcase.v1beta1.Echo.Block:input_type -> google.showcase.v1beta1.BlockRequest
-	2,  // 33: google.showcase.v1beta1.Echo.Echo:output_type -> google.showcase.v1beta1.EchoResponse
-	4,  // 34: google.showcase.v1beta1.Echo.EchoErrorDetails:output_type -> google.showcase.v1beta1.EchoErrorDetailsResponse
-	9,  // 35: google.showcase.v1beta1.Echo.FailEchoWithDetails:output_type -> google.showcase.v1beta1.FailEchoWithDetailsResponse
-	2,  // 36: google.showcase.v1beta1.Echo.Expand:output_type -> google.showcase.v1beta1.EchoResponse
-	2,  // 37: google.showcase.v1beta1.Echo.Collect:output_type -> google.showcase.v1beta1.EchoResponse
-	2,  // 38: google.showcase.v1beta1.Echo.Chat:output_type -> google.showcase.v1beta1.EchoResponse
-	13, // 39: google.showcase.v1beta1.Echo.PagedExpand:output_type -> google.showcase.v1beta1.PagedExpandResponse
-	13, // 40: google.showcase.v1beta1.Echo.PagedExpandLegacy:output_type -> google.showcase.v1beta1.PagedExpandResponse
-	15, // 41: google.showcase.v1beta1.Echo.PagedExpandLegacyMapped:output_type -> google.showcase.v1beta1.PagedExpandLegacyMappedResponse
-	28, // 42: google.showcase.v1beta1.Echo.Wait:output_type -> google.longrunning.Operation
-	20, // 43: google.showcase.v1beta1.Echo.Block:output_type -> google.showcase.v1beta1.BlockResponse
-	33, // [33:44] is the sub-list for method output_type
-	22, // [22:33] is the sub-list for method input_type
+	3,  // 23: google.showcase.v1beta1.Echo.EchoImplicitRouting:input_type -> google.showcase.v1beta1.EchoImplicitRoutingRequest
+	5,  // 24: google.showcase.v1beta1.Echo.EchoErrorDetails:input_type -> google.showcase.v1beta1.EchoErrorDetailsRequest
+	10, // 25: google.showcase.v1beta1.Echo.FailEchoWithDetails:input_type -> google.showcase.v1beta1.FailEchoWithDetailsRequest
+	12, // 26: google.showcase.v1beta1.Echo.Expand:input_type -> google.showcase.v1beta1.ExpandRequest
+	1,  // 27: google.showcase.v1beta1.Echo.Collect:input_type -> google.showcase.v1beta1.EchoRequest
+	1,  // 28: google.showcase.v1beta1.Echo.Chat:input_type -> google.showcase.v1beta1.EchoRequest
+	13, // 29: google.showcase.v1beta1.Echo.PagedExpand:input_type -> google.showcase.v1beta1.PagedExpandRequest
+	14, // 30: google.showcase.v1beta1.Echo.PagedExpandLegacy:input_type -> google.showcase.v1beta1.PagedExpandLegacyRequest
+	13, // 31: google.showcase.v1beta1.Echo.PagedExpandLegacyMapped:input_type -> google.showcase.v1beta1.PagedExpandRequest
+	18, // 32: google.showcase.v1beta1.Echo.Wait:input_type -> google.showcase.v1beta1.WaitRequest
+	21, // 33: google.showcase.v1beta1.Echo.Block:input_type -> google.showcase.v1beta1.BlockRequest
+	2,  // 34: google.showcase.v1beta1.Echo.Echo:output_type -> google.showcase.v1beta1.EchoResponse
+	4,  // 35: google.showcase.v1beta1.Echo.EchoImplicitRouting:output_type -> google.showcase.v1beta1.EchoImplicitRoutingResponse
+	6,  // 36: google.showcase.v1beta1.Echo.EchoErrorDetails:output_type -> google.showcase.v1beta1.EchoErrorDetailsResponse
+	11, // 37: google.showcase.v1beta1.Echo.FailEchoWithDetails:output_type -> google.showcase.v1beta1.FailEchoWithDetailsResponse
+	2,  // 38: google.showcase.v1beta1.Echo.Expand:output_type -> google.showcase.v1beta1.EchoResponse
+	2,  // 39: google.showcase.v1beta1.Echo.Collect:output_type -> google.showcase.v1beta1.EchoResponse
+	2,  // 40: google.showcase.v1beta1.Echo.Chat:output_type -> google.showcase.v1beta1.EchoResponse
+	15, // 41: google.showcase.v1beta1.Echo.PagedExpand:output_type -> google.showcase.v1beta1.PagedExpandResponse
+	15, // 42: google.showcase.v1beta1.Echo.PagedExpandLegacy:output_type -> google.showcase.v1beta1.PagedExpandResponse
+	17, // 43: google.showcase.v1beta1.Echo.PagedExpandLegacyMapped:output_type -> google.showcase.v1beta1.PagedExpandLegacyMappedResponse
+	30, // 44: google.showcase.v1beta1.Echo.Wait:output_type -> google.longrunning.Operation
+	22, // 45: google.showcase.v1beta1.Echo.Block:output_type -> google.showcase.v1beta1.BlockResponse
+	34, // [34:46] is the sub-list for method output_type
+	22, // [22:34] is the sub-list for method input_type
 	22, // [22:22] is the sub-list for extension type_name
 	22, // [22:22] is the sub-list for extension extendee
 	0,  // [0:22] is the sub-list for field type_name
@@ -1661,13 +1804,13 @@ func file_google_showcase_v1beta1_echo_proto_init() {
 		(*EchoRequest_Content)(nil),
 		(*EchoRequest_Error)(nil),
 	}
-	file_google_showcase_v1beta1_echo_proto_msgTypes[15].OneofWrappers = []any{
+	file_google_showcase_v1beta1_echo_proto_msgTypes[17].OneofWrappers = []any{
 		(*WaitRequest_EndTime)(nil),
 		(*WaitRequest_Ttl)(nil),
 		(*WaitRequest_Error)(nil),
 		(*WaitRequest_Success)(nil),
 	}
-	file_google_showcase_v1beta1_echo_proto_msgTypes[18].OneofWrappers = []any{
+	file_google_showcase_v1beta1_echo_proto_msgTypes[20].OneofWrappers = []any{
 		(*BlockRequest_Error)(nil),
 		(*BlockRequest_Success)(nil),
 	}
@@ -1677,7 +1820,7 @@ func file_google_showcase_v1beta1_echo_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_google_showcase_v1beta1_echo_proto_rawDesc), len(file_google_showcase_v1beta1_echo_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   23,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
