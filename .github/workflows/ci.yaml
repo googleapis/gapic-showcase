@@ -195,8 +195,8 @@ jobs:
         GH_TOKEN: ${{ secrets.YOSHI_CODE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
       run: |
         gh auth setup-git
-        git config user.name "actions-bot"
-        git config user.email "actions-bot@users.noreply.github.com"
+        git config user.name "yoshi-code-bot"
+        git config user.email "70984784+yoshi-code-bot@users.noreply.github.com"
         git checkout -B regen
         git add -A
         git commit -m "chore: regenerate sources"
