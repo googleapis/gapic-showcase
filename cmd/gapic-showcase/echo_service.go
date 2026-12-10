@@ -19,6 +19,7 @@ var EchoConfig *viper.Viper
 var EchoClient *gapic.EchoClient
 var EchoSubCommands []string = []string{
 	"echo",
+	"echo-implicit-routing",
 	"echo-error-details",
 	"fail-echo-with-details",
 	"expand",

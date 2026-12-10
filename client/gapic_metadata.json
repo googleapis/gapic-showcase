@@ -249,6 +249,11 @@
                 "EchoErrorDetails"
               ]
             },
+            "EchoImplicitRouting": {
+              "methods": [
+                "EchoImplicitRouting"
+              ]
+            },
             "Expand": {
               "methods": [
                 "Expand"
@@ -352,6 +357,11 @@
             "EchoErrorDetails": {
               "methods": [
                 "EchoErrorDetails"
+              ]
+            },
+            "EchoImplicitRouting": {
+              "methods": [
+                "EchoImplicitRouting"
               ]
             },
             "Expand": {
