@@ -11,45 +11,9 @@ and client implementation of the API that can be run locally over both gRPC and
 HTTP/JSON.
 
 ## Installation
-The GAPIC Showcase CLI can be installed using three different mechanisms:
-pulling a docker image from [Google Container Registry](https://gcr.io/gapic-images/gapic-showcase),
-downloading the compiled binary from our our [releases](https://github.com/googleapis/gapic-showcase/releases)
-page, or simply by installing from source using go.
-
-### Docker
-
-**NOTE**: The "latest" Docker image is currently stale. We expect to update it in the near future. (We're upgrading our processes.)
-
-```sh
-$ docker pull gcr.io/gapic-images/gapic-showcase:latest
-$ docker run \
-    --rm \
-    -p 7469:7469/tcp \
-    -p 7469:7469/udp \
-    gcr.io/gapic-images/gapic-showcase:latest \
-    --help
-> Root command of gapic-showcase
->
-> Usage:
->   gapic-showcase [command]
->
-> Available Commands:
->   completion  Emits bash a completion for gapic-showcase
->   echo        This service is used showcase the four main types...
->   help        Help about any command
->   identity    A simple identity service.
->   messaging   A simple messaging service that implements chat...
->   run         Runs the showcase server
->   testing     A service to facilitate running discrete sets of...
->
-> Flags:
->   -h, --help      help for gapic-showcase
->   -j, --json      Print JSON output
->   -v, --verbose   Print verbose output
->       --version   version for gapic-showcase
->
-> Use "gapic-showcase [command] --help" for more information about a command.
-```
+The GAPIC Showcase CLI can be installed using two different mechanisms:
+downloading the compiled binary from our [releases](https://github.com/googleapis/gapic-showcase/releases)
+page, or installing from source using Go.
 
 ### Binary
 ```sh
