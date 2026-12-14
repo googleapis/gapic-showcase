@@ -1,256 +1,80 @@
-# GAPIC Showcase
+# Spotter: Google Cloud Client Library Test Tools
 
 [![Release Level][releaselevelimg]][releaselevel]
 [![Code Coverage][codecovimg]][codecov]
-[![GoDoc][godocimg]][godoc]
 
-GAPIC Showcase is an API that demonstrates Generated API Client (GAPIC) features
-and common API patterns used by Google. It follows the [Cloud APIs design
-guide](https://cloud.google.com/apis/design/).  This project provides a server
-and client implementation of the API that can be run locally over both gRPC and
-HTTP/JSON.
+Spotter hosts tests and test tools shared across languages in the Google Cloud
+Client Libraries ecosystem.
 
-## Installation
-The GAPIC Showcase CLI can be installed using two different mechanisms:
-downloading the compiled binary from our [releases](https://github.com/googleapis/gapic-showcase/releases)
-page, or installing from source using Go.
+> We are in the process of renaming this repository from
+> `googleapis/gapic-showcase` to Spotter as its scope grows beyond GAPIC
+> Showcase.
 
-### Binary
-```sh
-$ export GAPIC_SHOWCASE_VERSION=0.36.1  # use the current version here
-$ export OS=linux
-$ export ARCH=amd64
-$ curl -L https://github.com/googleapis/gapic-showcase/releases/download/v${GAPIC_SHOWCASE_VERSION}/gapic-showcase-${GAPIC_SHOWCASE_VERSION}-${OS}-${ARCH}.tar.gz | sudo tar -zx --directory /usr/local/bin/
-$ gapic-showcase --help
-...
-```
+## Scope
 
-### Source
-```sh
-$ go install github.com/googleapis/gapic-showcase/cmd/gapic-showcase@latest
-$ PATH=$PATH:`go env GOPATH`/bin
-$ gapic-showcase --help
-...
-```
-_* Bear in mind this is not a versioned installation so no versioning guarantees
-hold using this installation method._
+### What belongs here
 
-## Schema
-The schema of GAPIC Showcase API can be found in [schema/google/showcase/v1beta1](schema/google/showcase/v1beta1)
-Its dependencies can be found in the [googleapis/googleapis](https://github.com/googleapis/googleapis)
-submodule.
+We include tools and test suites that serve multiple client library languages:
 
-## Development Environment
-To set up this repository for local development, follow these steps:
+- **Generator conformance tests:** Suites such as GAPIC Showcase that exercise
+  Generated API Client (GAPIC) features.
+- **Hand-crafted library conformance tests:** Language-agnostic suites that
+  verify hand-crafted client libraries.
+- **Record and replay tools:** Proxies and harnesses that capture and replay
+  wire messages so client libraries can run hermetic integration tests without
+  calling live services.
 
-1. Install `protoc` from the protobuf [release page](https://github.com/protocolbuffers/protobuf/releases)
-or your OS package manager. To match the presubmit check without version-drift
-diffs, install the pinned `protoc` version specified in
-[.github/workflows/ci.yaml](.github/workflows/ci.yaml).
+### What does not belong here
 
-1. Initialize the `googleapis` submodule:
-    ```sh
-    git submodule update --init --recursive
-    ```
+We keep the repository focused on shared testing infrastructure and leave other
+work in dedicated homes:
 
-1. Install Go
-    1. Linux: `sudo apt-get install golang`
-    2. Mac, Windows, or other options: Please see the [official set-up docs](https://golang.org/doc/install).
+- **Library generation tools:** Code generators and related tooling belong in
+  the [Librarian](https://github.com/googleapis/librarian) repository.
+- **Single-language tests:** Tests and helpers tied to one language belong in
+  that language's repository.
+- **Client library specifications:** Both language-agnostic and language-specific
+  specifications live outside this repository.
+- **Client library documentation:** Guides and reference docs belong with the
+  libraries or on the documentation site.
 
-1. Clone this repository.
+### What we haven't decided yet
 
-1. Set up Go protobuf tools (using the pinned versions from [.github/workflows/ci.yaml](.github/workflows/ci.yaml)):
-    ```sh
-    go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
-    go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-    go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_cli@v0.60.0
-    go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.60.0
-    ```
+We have not yet decided whether Spotter will host:
 
-1. Export the Go binaries to your environment path.
-    ```sh
-    PATH=$PATH:`go env GOPATH`/bin
-    ```
+- Performance tests and benchmarks.
+- Probers and similar live-service checks.
 
-1. To compile the Showcase binary, as well as associated development utilities in this repository, run the following after you make changes:
-    ```sh
-    go install ./...
-    ```
+## Tools
 
+- **[GAPIC Showcase](cmd/gapic-showcase/README.md):** Local server, CLI, and
+  API schema for testing Generated API Client features over gRPC and HTTP/JSON.
 
+## Development
 
-### Making changes to the protos
-
-If there are any changes to the protobuf files (or to the REST server generator
-in `util/`), the generated support code **must be regenerated and committed in
-the same pull request**. This can be done by executing the following command
-using the pinned tool versions from [.github/workflows/ci.yaml](.github/workflows/ci.yaml):
-
-    go install ./util/cmd/protoc-gen-go_rest_server && go run ./util/cmd/compile_protos
-
-If successful, you may see changes in the following directories:
-
-* `server/genproto`
-* `server/genrest`
-* `client/`
-* `cmd/gapic-showcase`
-
-The `regenerate` CI presubmit check runs `compile_protos` on every pull request
-and fails if any generated files in those directories are out of date or
-uncommitted.
-
-Then, update the binaries:
-
-    go install ./...
-
-## Quick Start
-This quick start guide will show you how to start the server and make a request to it.
-
-### Step 1. Run the server
-Run the showcase server to allow requests to be sent to it. This opens port :7469 to
-send and receive requests.
+Spotter uses the Go version declared in [go.mod](go.mod). To build and test
+the repository locally, clone it and run:
 
 ```sh
-$ gapic-showcase run
-> 2018/09/19 02:13:09 Showcase listening on port: :7469
+go build ./...
+go test ./...
 ```
 
-### Step 2. Make a request
-Open a new terminal window and make a request to the server.
-```sh
-$ gapic-showcase \
-  identity \ # Service name
-  create-user \ # Message name
-  --user.display_name Rumble \ # Request fields
-  --user.email rumble@goodboi.com
-> name:"users/0" display_name:"Rumble" email:"rumble@goodboi.com" create_time:<seconds:1554414332 nanos:494679000 > update_time:<seconds:1554414332 nanos:494679000 >
-```
-**_Note: You can make requests to this server from your own client but an insecure channel
-must be used since the server does not implement auth. Client library generators with
-Showcase-based integration tests need to provide the insecure channel to the client library
-in the tests._**
+If you are changing GAPIC Showcase protobuf files or generated code, follow the
+additional setup and regeneration steps in the
+[GAPIC Showcase guide](cmd/gapic-showcase/README.md).
 
-#### Example for Node.js:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for Contributor License Agreement
+(CLA) and contribution details.
 
-```js
-const grpc = require('@grpc/grpc-js');
-const showcase = require('showcase');
-const client = new showcase.EchoClient({ grpc, sslCreds: grpc.credentials.createInsecure() });
-```
+## Versioning and Releases
 
-#### Example for Go:
+We follow semantic versioning. Artifacts released under a given version are
+compatible with one another.
 
-```go
-package main
-
-import (
-	"context"
-	"fmt"
-	"log"
-
-	"github.com/googleapis/gapic-showcase/client"
-	"google.golang.org/api/option"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-)
-
-func main() {
-	conn, err := grpc.Dial("localhost:7469", grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		log.Fatal(err)
-	}
-	opt := option.WithGRPCConn(conn)
-	ctx := context.Background()
-	_, err = client.NewEchoClient(ctx, opt)
-	if err != nil {
-		log.Fatal(err)
-	}
-}
-```
-
-
-#### Example for Java (gRPC):
-
-```java
-EchoSettings echoSettings = EchoSettings.newBuilder()
-    .setCredentialsProvider(NoCredentialsProvider.create())
-    .setTransportChannelProvider(
-        InstantiatingGrpcChannelProvider.newBuilder()
-            .setChannelConfigurator(
-                new ApiFunction<ManagedChannelBuilder, ManagedChannelBuilder>() {
-                  @Override
-                  public ManagedChannelBuilder apply(ManagedChannelBuilder input) {
-                    return input.usePlaintext();
-                  }
-                })
-            .build())
-    .build();
-EchoClient echoClient = EchoClient.create(echoSettings);
-```
-
-#### Example for Java (httpJson):
-
-```java
-EchoSettings echoSettings = EchoSettings.newHttpJsonBuilder()
-    .setTransportChannelProvider(EchoSettings.defaultHttpJsonTransportProviderBuilder()
-        .setHttpTransport(new NetHttpTransport.Builder().doNotValidateCertificate().build())
-        .setEndpoint("http://localhost:7469")
-        .build())
-    .build();
-EchoClient echoClient = EchoClient.create(echoSettings);
-```
-
-#### Example for Python
-
-```python
-from google import showcase_v1beta1
-from google.auth import credentials
-
-import grpc
-
-# ...
-
-if do_grpc:
-    transport_cls = showcase_v1beta1.EchoClient.get_transport_class("grpc")
-    transport = transport_cls(
-        credentials=credentials.AnonymousCredentials(),
-        channel=grpc.insecure_channel("localhost:7469"),
-        host="localhost:7469",
-    )
-else:
-    transport_cls = showcase_v1beta1.EchoClient.get_transport_class("rest")
-    transport = transport_cls(
-        credentials=credentials.AnonymousCredentials(),
-        host="localhost:7469",
-        url_scheme="http",
-    )
-
-```
-
-## Released Artifacts
-GAPIC Showcase releases three main artifacts, a CLI tool, the gapic-showcase
-service protobuf files staged alongside its dependencies, and a protocol buffer
-descriptor set compiled from the gapic-showcase service protos.
-
-Check out our [releases](https://github.com/googleapis/gapic-showcase/releases) page to see our released artifacts.
-
-## Versioning
-GAPIC Showcase follows semantic versioning. All artifacts that are
-released for a certain version are guaranteed to be compatible with one another.
-
-## Releases
-Releases are made by [release-please](https://github.com/googleapis/release-please)
-based on the contents of the Conventional Commits made to the project. Assets
-are then uploaded to the releases that are created.
-
-## Supported Go Versions
-GAPIC Showcase is supported for go versions 1.16 and later.
-
-## FAQ
-
-### Is this Showcase API publicly served?
-
-This API is not publicly served.
+[release-please](https://github.com/googleapis/release-please) automates
+releases from Conventional Commits and publishes release assets on our
+[releases](https://github.com/googleapis/gapic-showcase/releases) page.
 
 ## Disclaimer
 
@@ -258,7 +82,5 @@ This is not an official Google product.
 
 [codecovimg]: https://codecov.io/github/googleapis/gapic-showcase/coverage.svg?branch=main
 [codecov]: https://codecov.io/github/googleapis/gapic-showcase?branch=main
-[godoc]: https://godoc.org/github.com/googleapis/gapic-showcase/server
-[godocimg]: https://godoc.org/github.com/googleapis/gapic-showcase/server?status.svg
 [releaselevel]: https://cloud.google.com/terms/launch-stages
 [releaselevelimg]: https://img.shields.io/badge/release%20level-beta-red.svg?style&#x3D;flat
