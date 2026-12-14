@@ -26,7 +26,7 @@ HTTP/REST Endpoint (TLS): https://localhost:45917
 ```
 
 The client needs to load the generated `showcase.pem` file to verify the server connection.
-An example of this can be found in cmd/gapic-showcase/tls_test.go.
+An example of this can be found in [tls_test.go](tls_test.go).
 
 ## 2. Running the Server with Manual Certificates (mTLS Only)
 
