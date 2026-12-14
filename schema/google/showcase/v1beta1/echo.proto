@@ -109,6 +109,35 @@ service Echo {
     };
   }
 
+  // This method showcases AIP-4222 `path_template` syntax edge cases in
+  // explicit `google.api.routing` annotations: trailing `/` delimiters,
+  // shorthand `{key}` variables without `=template`, trailing `/**` wildcards
+  // matching custom `:verb` suffixes, and literal `.` characters.
+  rpc EchoRoutingTemplates(EchoRoutingTemplatesRequest) returns (EchoRoutingTemplatesResponse) {
+    option (google.api.http) = {
+      post: "/v1beta1/echo:routingTemplates"
+      body: "*"
+    };
+    option (google.api.routing) = {
+      routing_parameters {
+        field: "trailing_slash_header"
+        path_template: "projects/{trailing_slash_id=*}/"
+      }
+      routing_parameters {
+        field: "shorthand_header"
+        path_template: "projects/{shorthand_id}"
+      }
+      routing_parameters {
+        field: "colon_verb_header"
+        path_template: "{literal_prefix=projects}/**"
+      }
+      routing_parameters {
+        field: "dot_literal_header"
+        path_template: "v1.0/{versioned_id=*}"
+      }
+    };
+  }
+
   // This method returns error details in a repeated "google.protobuf.Any"
   // field. This method showcases handling errors thus encoded, particularly
   // over REST transport. Note that GAPICs only allow the type
@@ -300,6 +329,46 @@ message EchoImplicitRoutingResponse {
 
   // The destination_parent specified in the request.
   string destination_parent = 3;
+}
+
+// The request message for the EchoRoutingTemplates method.
+message EchoRoutingTemplatesRequest {
+  // Optional. The content to be echoed by the server.
+  string content = 1;
+
+  // Optional. Field matched against `"projects/{trailing_slash_id=*}/"` to test
+  // ignoring a single trailing `/` delimiter in `path_template`.
+  string trailing_slash_header = 2;
+
+  // Optional. Field matched against `"projects/{shorthand_id}"` to test
+  // shorthand `{key}` variable syntax without an explicit `=template`.
+  string shorthand_header = 3;
+
+  // Optional. Field matched against `"{literal_prefix=projects}/**"` to test
+  // matching custom `:verb` suffixes (e.g., `"projects:cancel"`).
+  string colon_verb_header = 4;
+
+  // Optional. Field matched against `"v1.0/{versioned_id=*}"` to test exact
+  // matching of `.` in literal segments rather than treating `.` as a regex wildcard.
+  string dot_literal_header = 5;
+}
+
+// The response message for the EchoRoutingTemplates method.
+message EchoRoutingTemplatesResponse {
+  // The content specified in the request.
+  string content = 1;
+
+  // The trailing_slash_header specified in the request.
+  string trailing_slash_header = 2;
+
+  // The shorthand_header specified in the request.
+  string shorthand_header = 3;
+
+  // The colon_verb_header specified in the request.
+  string colon_verb_header = 4;
+
+  // The dot_literal_header specified in the request.
+  string dot_literal_header = 5;
 }
 
 // The request message used for the EchoErrorDetails method.

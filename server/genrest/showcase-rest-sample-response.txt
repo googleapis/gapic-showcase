@@ -29,6 +29,7 @@ Echo (.google.showcase.v1beta1.Echo):
   .google.showcase.v1beta1.Echo.EchoImplicitRouting[1] : POST: "/v1beta1/{parent=projects/*}/echo:implicitRouting"
   .google.showcase.v1beta1.Echo.EchoImplicitRouting[2] : POST: "/v1beta1/{parent=organizations/*}/echo:implicitRouting"
   .google.showcase.v1beta1.Echo.EchoImplicitRouting[3] : POST: "/v1beta1/{destination_parent=organizations/*}/{parent=projects/*}/echo:implicitRouting"
+  .google.showcase.v1beta1.Echo.EchoRoutingTemplates[0] : POST: "/v1beta1/echo:routingTemplates"
   .google.showcase.v1beta1.Echo.EchoErrorDetails[0] : POST: "/v1beta1/echo:error-details"
   .google.showcase.v1beta1.Echo.FailEchoWithDetails[0] : POST: "/v1beta1/echo:failWithDetails"
   .google.showcase.v1beta1.Echo.Expand[0] : POST: "/v1beta1/echo:expand"
@@ -160,7 +161,7 @@ Shim "Echo" (.google.showcase.v1beta1.Echo)
   Imports:
     genprotopb: "github.com/googleapis/gapic-showcase/server/genproto" "github.com/googleapis/gapic-showcase/server/genproto"
     longrunningpbpb: "cloud.google.com/go/longrunning/autogen/longrunningpb" "cloud.google.com/go/longrunning/autogen/longrunningpb"
-  Handlers (14):
+  Handlers (15):
         POST                                 /v1beta1/echo:echo func Echo(request genprotopb.EchoRequest) (response genprotopb.EchoResponse) {}
 ["/" "v1beta1" "/" "echo" ":" "echo"]
 
@@ -187,6 +188,9 @@ Shim "Echo" (.google.showcase.v1beta1.Echo)
 
         POST                      /v1beta1/echo:implicitRouting func EchoImplicitRouting(request genprotopb.EchoImplicitRoutingRequest) (response genprotopb.EchoImplicitRoutingResponse) {}
 ["/" "v1beta1" "/" "echo" ":" "implicitRouting"]
+
+        POST                     /v1beta1/echo:routingTemplates func EchoRoutingTemplates(request genprotopb.EchoRoutingTemplatesRequest) (response genprotopb.EchoRoutingTemplatesResponse) {}
+["/" "v1beta1" "/" "echo" ":" "routingTemplates"]
 
         POST                    /v1beta1/echo:pagedExpandLegacy func PagedExpandLegacy(request genprotopb.PagedExpandLegacyRequest) (response genprotopb.PagedExpandResponse) {}
 ["/" "v1beta1" "/" "echo" ":" "pagedExpandLegacy"]
