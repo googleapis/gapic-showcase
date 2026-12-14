@@ -49,6 +49,7 @@ func RegisterHandlers(router *gmux.Router, backend *services.Backend) {
 	router.HandleFunc("/v1beta1/{parent:projects/[^:]+}/echo:implicitRouting", rest.HandleEchoImplicitRouting_1).Methods("POST")
 	router.HandleFunc("/v1beta1/{parent:organizations/[^:]+}/echo:implicitRouting", rest.HandleEchoImplicitRouting_2).Methods("POST")
 	router.HandleFunc("/v1beta1/{destinationParent:organizations/[^:]+}/{parent:projects/[^:]+}/echo:implicitRouting", rest.HandleEchoImplicitRouting_3).Methods("POST")
+	router.HandleFunc("/v1beta1/{parent:projects/[^:]+}/echo:emptyRouting", rest.HandleEchoEmptyRouting).Methods("POST")
 	router.HandleFunc("/v1beta1/echo:error-details", rest.HandleEchoErrorDetails).Methods("POST")
 	router.HandleFunc("/v1beta1/echo:failWithDetails", rest.HandleFailEchoWithDetails).Methods("POST")
 	router.HandleFunc("/v1beta1/echo:expand", rest.HandleExpand).Methods("POST")

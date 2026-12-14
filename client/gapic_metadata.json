@@ -244,6 +244,11 @@
                 "Echo"
               ]
             },
+            "EchoEmptyRouting": {
+              "methods": [
+                "EchoEmptyRouting"
+              ]
+            },
             "EchoErrorDetails": {
               "methods": [
                 "EchoErrorDetails"
@@ -352,6 +357,11 @@
             "Echo": {
               "methods": [
                 "Echo"
+              ]
+            },
+            "EchoEmptyRouting": {
+              "methods": [
+                "EchoEmptyRouting"
               ]
             },
             "EchoErrorDetails": {

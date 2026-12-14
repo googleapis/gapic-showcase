@@ -109,6 +109,18 @@ service Echo {
     };
   }
 
+  // This method showcases AIP-4222 explicit routing precedence when an empty
+  // `google.api.routing` annotation is present alongside a `google.api.http`
+  // path template containing URI variables. Clients must not send any
+  // `x-goog-request-params` routing header for this RPC.
+  rpc EchoEmptyRouting(EchoEmptyRoutingRequest) returns (EchoEmptyRoutingResponse) {
+    option (google.api.http) = {
+      post: "/v1beta1/{parent=projects/*}/echo:emptyRouting"
+      body: "*"
+    };
+    option (google.api.routing) = {};
+  }
+
   // This method returns error details in a repeated "google.protobuf.Any"
   // field. This method showcases handling errors thus encoded, particularly
   // over REST transport. Note that GAPICs only allow the type
@@ -300,6 +312,25 @@ message EchoImplicitRoutingResponse {
 
   // The destination_parent specified in the request.
   string destination_parent = 3;
+}
+
+// The request message for the EchoEmptyRouting method.
+message EchoEmptyRoutingRequest {
+  // Optional. The content to be echoed by the server.
+  string content = 1;
+
+  // Optional. A parent resource name bound in `google.api.http` that must NOT
+  // be sent in `x-goog-request-params` because `google.api.routing` is empty.
+  string parent = 2;
+}
+
+// The response message for the EchoEmptyRouting method.
+message EchoEmptyRoutingResponse {
+  // The content specified in the request.
+  string content = 1;
+
+  // The parent specified in the request.
+  string parent = 2;
 }
 
 // The request message used for the EchoErrorDetails method.
