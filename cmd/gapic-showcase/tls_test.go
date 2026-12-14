@@ -90,10 +90,10 @@ func TestConnectWithTLS(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Dial the server
-	conn, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	// Connect to the server
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
 	if err != nil {
-		t.Fatalf("failed to connect to server at %s: %v", addr, err)
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
 	}
 	defer conn.Close()
 
@@ -209,10 +209,10 @@ func TestConnectWithTLS_PQCDisabled(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Dial the server
-	conn, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	// Connect to the server
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
 	if err != nil {
-		t.Fatalf("failed to connect to server at %s: %v", addr, err)
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
 	}
 	defer conn.Close()
 
@@ -282,9 +282,9 @@ func TestConnectWithTLS_GroupPinned(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	conn, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
 	if err != nil {
-		t.Fatalf("failed to connect to server at %s: %v", addr, err)
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
 	}
 	defer conn.Close()
 
@@ -323,10 +323,18 @@ func TestConnectWithTLS_GroupMismatch_FailsHandshake(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	// Dialing with mismatching groups should fail TLS handshake
-	_, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
+	if err != nil {
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
+	}
+	defer conn.Close()
+
+	// Making an RPC with mismatching groups should fail TLS handshake
+	_, err = pb.NewEchoClient(conn).Echo(ctx, &pb.EchoRequest{
+		Response: &pb.EchoRequest_Content{Content: "Group Mismatch"},
+	})
 	if err == nil {
-		t.Fatalf("expected TLS handshake failure due to no shared groups, but connection succeeded")
+		t.Fatalf("expected TLS handshake failure due to no shared groups, but RPC succeeded")
 	}
 	t.Logf("Expected handshake failure received: %v", err)
 }
@@ -346,9 +354,9 @@ func TestConnectWithTLS_MLKEM1024_GroupPinned(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	conn, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
 	if err != nil {
-		t.Fatalf("failed to connect to server at %s: %v", addr, err)
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
 	}
 	defer conn.Close()
 
@@ -430,9 +438,18 @@ func TestConnectWithTLS_MLKEM1024_GroupMismatch_FailsHandshake(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	_, err := grpc.DialContext(ctx, addr, grpc.WithTransportCredentials(creds), grpc.WithBlock())
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(creds))
+	if err != nil {
+		t.Fatalf("failed to create gRPC client for %s: %v", addr, err)
+	}
+	defer conn.Close()
+
+	// Making an RPC with mismatching groups should fail TLS handshake
+	_, err = pb.NewEchoClient(conn).Echo(ctx, &pb.EchoRequest{
+		Response: &pb.EchoRequest_Content{Content: "MLKEM1024 Group Mismatch"},
+	})
 	if err == nil {
-		t.Fatalf("expected TLS handshake failure due to missing MLKEM1024 support, but connection succeeded")
+		t.Fatalf("expected TLS handshake failure due to missing MLKEM1024 support, but RPC succeeded")
 	}
 	t.Logf("Expected handshake failure received: %v", err)
 }

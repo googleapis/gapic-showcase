@@ -28,7 +28,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/googleapis/gapic-showcase/server/genproto"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
 	"github.com/googleapis/gapic-showcase/server/services"
 	"github.com/googleapis/gapic-showcase/util/genrest/resttools"
@@ -116,7 +115,7 @@ func TestComplianceSuite(t *testing.T) {
 					t.Errorf("%s could not read httpResponse body: %s", errorPrefix, err)
 					continue
 				}
-				var response genproto.RepeatResponse
+				var response pb.RepeatResponse
 				if err := protojson.Unmarshal(responseBody, &response); err != nil {
 					t.Errorf("%s could not unmarshal httpResponse body: %s\n   response body: %s\n   request: %s\n",
 						errorPrefix, err, string(responseBody), requestBody)
@@ -152,25 +151,25 @@ func TestComplianceSuiteLoadedf(t *testing.T) {
 // REST client. Each GAPIC generator should instead use the GAPIC it generated for the Showcase
 // API.
 
-type prepRepeatDataTestFunc func(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error)
+type prepRepeatDataTestFunc func(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error)
 
-func prepRepeatDataBodyTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataBodyTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataBody"
 	bodyBytes, err := resttools.ToJSON().Marshal(request)
 	return "POST", name, "/v1beta1/repeat:body", string(bodyBytes), err
 }
 
-func prepRepeatDataBodyPutTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataBodyPutTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	_, _, path, body, err = prepRepeatDataBodyTest(request)
 	return "PUT", "Compliance.RepeatDataBodyPut", path + "put", body, err
 }
 
-func prepRepeatDataBodyPatchTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataBodyPatchTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	_, _, path, body, err = prepRepeatDataBodyTest(request)
 	return "PATCH", "Compliance.RepeatDataBodyPatch", path + "patch", body, err
 }
 
-func prepRepeatDataBodyInfoTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataBodyInfoTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataBodyInfo"
 	bodyBytes, err := resttools.ToJSON().Marshal(request.Info)
 	queryString := prepRepeatDataTestsQueryString(request, map[string]bool{"info": true})
@@ -178,13 +177,13 @@ func prepRepeatDataBodyInfoTest(request *genproto.RepeatRequest) (verb string, n
 	return "POST", name, "/v1beta1/repeat:bodyinfo" + queryString, string(bodyBytes), err
 }
 
-func prepRepeatDataQueryTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataQueryTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataQuery"
 	queryString := prepRepeatDataTestsQueryString(request, nil)
 	return "GET", name, "/v1beta1/repeat:query" + queryString, body, err
 }
 
-func prepRepeatDataSimplePathTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataSimplePathTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataSimplePath"
 	info := request.GetInfo()
 
@@ -215,7 +214,7 @@ func prepRepeatDataSimplePathTest(request *genproto.RepeatRequest) (verb string,
 	return "GET", name, path + queryString, body, err
 }
 
-func prepRepeatDataPathResourceTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataPathResourceTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataPathResource"
 	info := request.GetInfo()
 
@@ -226,7 +225,7 @@ func prepRepeatDataPathResourceTest(request *genproto.RepeatRequest) (verb strin
 	}
 }
 
-func prepRepeatDataPathResourceTestFirstBinding(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataPathResourceTestFirstBinding(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataPathResource"
 	info := request.GetInfo()
 	pathParts := []string{}
@@ -255,7 +254,7 @@ func prepRepeatDataPathResourceTestFirstBinding(request *genproto.RepeatRequest)
 	return "GET", name, path + queryString, body, err
 }
 
-func prepRepeatDataPathResourceTestSecondBinding(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataPathResourceTestSecondBinding(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataPathResource"
 	info := request.GetInfo()
 	pathParts := []string{}
@@ -284,7 +283,7 @@ func prepRepeatDataPathResourceTestSecondBinding(request *genproto.RepeatRequest
 	return "GET", name, path + queryString, body, err
 }
 
-func prepRepeatDataPathTrailingResourceTest(request *genproto.RepeatRequest) (verb string, name string, path string, body string, err error) {
+func prepRepeatDataPathTrailingResourceTest(request *pb.RepeatRequest) (verb string, name string, path string, body string, err error) {
 	name = "Compliance.RepeatDataPathTrailingResource"
 	info := request.GetInfo()
 
@@ -316,13 +315,13 @@ func prepRepeatDataPathTrailingResourceTest(request *genproto.RepeatRequest) (ve
 // prepRepeatDataTestsQueryString returns the query string containing all fields in `request.info`
 // except for those whose proto name (relative to request.info) are present in the `exclude` map
 // with a value of `true`.
-func prepRepeatDataTestsQueryString(request *genproto.RepeatRequest, exclude map[string]bool) string {
+func prepRepeatDataTestsQueryString(request *pb.RepeatRequest, exclude map[string]bool) string {
 	return prepQueryString(prepRepeatDataTestsQueryParams(request, exclude, queryStringLowerCamelCaser))
 }
 
 // prepRepeatDataTestsQueryParams returns the list of key=value query params based on the contents
 // of request, excluding the fields in `exclude` and using the indicated caser.
-func prepRepeatDataTestsQueryParams(request *genproto.RepeatRequest, exclude map[string]bool, caser queryStringCaser) []string {
+func prepRepeatDataTestsQueryParams(request *pb.RepeatRequest, exclude map[string]bool, caser queryStringCaser) []string {
 	info := request.GetInfo()
 	queryParams := []string{}
 	addParam := func(key string, condition bool, value string) {
