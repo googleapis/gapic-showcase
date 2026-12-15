@@ -20,9 +20,10 @@ import (
 	"time"
 
 	lropb "cloud.google.com/go/longrunning/autogen/longrunningpb"
-	"github.com/golang/protobuf/ptypes"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var waiterSingleton Waiter = &waiterImpl{
@@ -46,13 +47,12 @@ type waiterImpl struct {
 func (w *waiterImpl) Wait(req *pb.WaitRequest) *lropb.Operation {
 	endTime := time.Unix(0, 0).UTC()
 	if ttl := req.GetTtl(); ttl != nil {
-		duration, _ := ptypes.Duration(ttl)
-		endTime = w.nowF().Add(duration)
+		endTime = w.nowF().Add(ttl.AsDuration())
 	}
 	if end := req.GetEndTime(); end != nil {
-		endTime, _ = ptypes.Timestamp(end)
+		endTime = end.AsTime()
 	}
-	endTimeProto, _ := ptypes.TimestampProto(endTime)
+	endTimeProto := timestamppb.New(endTime)
 	req.End = &pb.WaitRequest_EndTime{
 		EndTime: endTimeProto,
 	}
@@ -72,12 +72,12 @@ func (w *waiterImpl) Wait(req *pb.WaitRequest) *lropb.Operation {
 	}
 
 	if done && (req.GetSuccess() != nil) {
-		resp, _ := ptypes.MarshalAny(req.GetSuccess())
+		resp, _ := anypb.New(req.GetSuccess())
 		answer.Result = &lropb.Operation_Response{Response: resp}
 	}
 
 	if !done {
-		meta, _ := ptypes.MarshalAny(&pb.WaitMetadata{EndTime: endTimeProto})
+		meta, _ := anypb.New(&pb.WaitMetadata{EndTime: endTimeProto})
 		answer.Metadata = meta
 	}
 

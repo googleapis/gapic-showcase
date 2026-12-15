@@ -26,7 +26,7 @@ import "strings"
 //	== []string{"loc","loc.lat"}
 func KeysMatchPath(examine map[string][]string, lookFor []string) []string {
 	matchingKeys := []string{}
-	for key, _ := range examine {
+	for key := range examine {
 		for _, target := range lookFor {
 			if matchesSelfOrParent(key, target) {
 				matchingKeys = append(matchingKeys, key)

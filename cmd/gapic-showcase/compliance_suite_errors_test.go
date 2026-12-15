@@ -21,7 +21,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/googleapis/gapic-showcase/server/genproto"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
 	"github.com/googleapis/gapic-showcase/server/services"
 	"github.com/googleapis/gapic-showcase/util/genrest/resttools"
@@ -232,9 +231,9 @@ func TestComplianceSuiteUnexpectedFieldPresence(t *testing.T) {
 	}
 }
 
-type prepRepeatDataNegativeTestFunc func(request *genproto.RepeatRequest) (verb string, name string, path string, body string, expect string, err error)
+type prepRepeatDataNegativeTestFunc func(request *pb.RepeatRequest) (verb string, name string, path string, body string, expect string, err error)
 
-func prepRepeatDataBodyInfoNegativeTestInvalidFields(request *genproto.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
+func prepRepeatDataBodyInfoNegativeTestInvalidFields(request *pb.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
 	resttools.JSONMarshaler.Replace(nil)
 	defer resttools.JSONMarshaler.Restore()
 
@@ -244,7 +243,7 @@ func prepRepeatDataBodyInfoNegativeTestInvalidFields(request *genproto.RepeatReq
 	return name, "POST", "/v1beta1/repeat:bodyinfo" + queryString, string(bodyBytes), "(QueryParamsInvalidFieldError)", err
 }
 
-func prepRepeatDataBodyInfoNegativeTestSnakeCasedFieldNames(request *genproto.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
+func prepRepeatDataBodyInfoNegativeTestSnakeCasedFieldNames(request *pb.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
 	resttools.JSONMarshaler.Replace(&protojson.MarshalOptions{
 		Multiline:       true,
 		AllowPartial:    false,
@@ -260,7 +259,7 @@ func prepRepeatDataBodyInfoNegativeTestSnakeCasedFieldNames(request *genproto.Re
 	return name, "POST", "/v1beta1/repeat:bodyinfo", string(bodyBytes), "(BodyFieldNameIncorrectlyCasedError)", err
 }
 
-func prepRepeatDataQueryNegativeTestSnakeCasedFieldNames(request *genproto.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
+func prepRepeatDataQueryNegativeTestSnakeCasedFieldNames(request *pb.RepeatRequest) (verb string, name string, path string, body string, expect string, err error) {
 	name = "Compliance.RepeatDataQuery#NegativeTestSnakeCasedFieldNames"
 	queryParams := prepRepeatDataTestsQueryParams(request, nil, queryStringSnakeCaser) // this should cause an error
 	queryString := prepQueryString(queryParams)
