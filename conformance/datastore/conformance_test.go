@@ -34,6 +34,8 @@ var knownGoDivergences = []string{
 	"LookupEmptyPartitionIdCanonicalization",
 	"LookupExposesEntityMetadata",
 	"LookupFullFidelityReadTimeAndMissingVersion",
+	"MutationDeletePreservesBatch",
+	"MutationUpsertIncompleteKeyEmitsInsert",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",

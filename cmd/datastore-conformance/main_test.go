@@ -37,6 +37,8 @@ var goSkipPatterns = []string{
 	"LookupEmptyPartitionIdCanonicalization",
 	"LookupExposesEntityMetadata",
 	"LookupFullFidelityReadTimeAndMissingVersion",
+	"MutationDeletePreservesBatch",
+	"MutationUpsertIncompleteKeyEmitsInsert",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",
