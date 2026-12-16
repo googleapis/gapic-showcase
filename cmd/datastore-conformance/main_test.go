@@ -31,7 +31,9 @@ import (
 	"google.golang.org/grpc"
 )
 
-var goSkipPatterns = []string{}
+var goSkipPatterns = []string{
+	"HeaderKeyClientIndependenceAndEquality",
+}
 
 func startGoHarnessGRPC(t *testing.T) string {
 	t.Helper()

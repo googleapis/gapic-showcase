@@ -20,5 +20,6 @@ func AllScenarios() []Scenario {
 	all = append(all, headerRoutingScenarios()...)
 	all = append(all, headerNamespaceScenarios()...)
 	all = append(all, headerRequestTagsScenarios()...)
+	all = append(all, headerKeyIndependenceScenarios()...)
 	return all
 }
