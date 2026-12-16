@@ -59,5 +59,6 @@ func AllScenarios() []Scenario {
 	all = append(all, retryLayeredScenarios()...)
 	all = append(all, txLazyScenarios()...)
 	all = append(all, txTokenScenarios()...)
+	all = append(all, txRollbackScenarios()...)
 	return all
 }
