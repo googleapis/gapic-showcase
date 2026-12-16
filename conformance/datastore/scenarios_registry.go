@@ -61,5 +61,6 @@ func AllScenarios() []Scenario {
 	all = append(all, txTokenScenarios()...)
 	all = append(all, txRollbackScenarios()...)
 	all = append(all, txRetryScenarios()...)
+	all = append(all, txReadOnlyScenarios()...)
 	return all
 }

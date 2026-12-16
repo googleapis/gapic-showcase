@@ -49,6 +49,7 @@ var goSkipPatterns = []string{
 	"RetryNoRetryBeginTransactionDeadlineExceeded",
 	"TxBeginLaterParallelReadsSerialized",
 	"TxPendingMutationTokensForAllWritesAndStaleAttempt",
+	"TxReadOnlyRejectsWrite",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",
