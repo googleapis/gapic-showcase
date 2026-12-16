@@ -43,6 +43,7 @@ var knownGoDivergences = []string{
 	"QueryProjectionKeylessEntity",
 	"QueryResultEntityMetadataAndMoreResults",
 	"QueryUnknownOrUnspecifiedMoreResultsError",
+	"RetryNoRetryBeginTransactionDeadlineExceeded",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",

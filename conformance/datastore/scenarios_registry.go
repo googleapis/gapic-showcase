@@ -55,5 +55,6 @@ func AllScenarios() []Scenario {
 	all = append(all, queryAggregationMultiRowScenarios()...)
 	all = append(all, queryExplainScenarios()...)
 	all = append(all, queryExplainErrorScenarios()...)
+	all = append(all, retryRpcScenarios()...)
 	return all
 }
