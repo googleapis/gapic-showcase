@@ -30,5 +30,6 @@ func AllScenarios() []Scenario {
 	all = append(all, valueCoreScenarios()...)
 	all = append(all, valueIndexingScenarios()...)
 	all = append(all, valuePassThroughScenarios()...)
+	all = append(all, valueLenientScenarios()...)
 	return all
 }

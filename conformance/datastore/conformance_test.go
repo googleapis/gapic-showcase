@@ -31,7 +31,9 @@ import (
 var knownGoDivergences = []string{
 	"HeaderKeyClientIndependenceAndEquality",
 	"KeyDecodedOutputsCarryFullPartition",
+	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
+	"ValueUnknownWireTypePreservedOrExplicitError",
 }
 
 func startInProcessHarness(t *testing.T, srv harnesspb.DatastoreHarnessServer) string {
