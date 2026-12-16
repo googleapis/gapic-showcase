@@ -49,5 +49,6 @@ func AllScenarios() []Scenario {
 	all = append(all, queryPaginationScenarios()...)
 	all = append(all, queryMetadataScenarios()...)
 	all = append(all, queryRecoveryScenarios()...)
+	all = append(all, queryVectorScenarios()...)
 	return all
 }
