@@ -84,6 +84,12 @@ jobs:
           fi
           GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" CGO_ENABLED=0 go build -trimpath -o "$BIN_NAME" ./cmd/gapic-showcase
           tar cvfz gapic-showcase.tar.gz "$BIN_NAME"
+          CONF_BIN="datastore-conformance"
+          if [ "$TARGET_OS" = "windows" ]; then
+            CONF_BIN="datastore-conformance.exe"
+          fi
+          GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" CGO_ENABLED=0 go build -trimpath -o "$CONF_BIN" ./cmd/datastore-conformance
+          tar cvfz datastore-conformance.tar.gz "$CONF_BIN"
       - name: Upload the ${{ matrix.osarch.os }}/${{ matrix.osarch.arch }} release.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -94,3 +100,6 @@ jobs:
           ASSET_NAME="gapic-showcase-${RAW_VERSION}-${TARGET_OS}-${TARGET_ARCH}.tar.gz"
           mv gapic-showcase.tar.gz "${ASSET_NAME}"
           gh release upload "$TAG_NAME" "${ASSET_NAME}" --clobber
+          CONF_ASSET="datastore-conformance-${RAW_VERSION}-${TARGET_OS}-${TARGET_ARCH}.tar.gz"
+          mv datastore-conformance.tar.gz "${CONF_ASSET}"
+          gh release upload "$TAG_NAME" "${CONF_ASSET}" --clobber
