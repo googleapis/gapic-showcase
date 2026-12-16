@@ -1,0 +1,216 @@
+{
+  "authEndpointTests": [
+    {
+      "id": "AUTH-001",
+      "description": "STS service template materializes GDU endpoint",
+      "ruleIds": ["AUTH-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": "googleapis.com",
+      "expectedUrl": "https://sts.googleapis.com/v1/token"
+    },
+    {
+      "id": "AUTH-002",
+      "description": "STS service template substitutes custom universe domain",
+      "ruleIds": ["AUTH-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://sts.tpc.example/v1/token"
+    },
+    {
+      "id": "AUTH-003",
+      "description": "IAM service template prepends leading slash to non-empty relative path",
+      "ruleIds": ["AUTH-01"],
+      "template": {
+        "service": "iamcredentials",
+        "path": "v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
+    },
+    {
+      "id": "AUTH-004",
+      "description": "Service template rejects empty universe domain",
+      "ruleIds": ["AUTH-01", "HOST-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": "",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-005",
+      "description": "Service template rejects surrounding whitespace in universe domain",
+      "ruleIds": ["UD-07", "AUTH-01", "HOST-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": " tpc.example ",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-006",
+      "description": "Service template rejects slash injection in universe domain",
+      "ruleIds": ["AUTH-01", "HOST-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": "evil.example/extra",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-007",
+      "description": "Service template rejects leading hyphen DNS label in universe domain",
+      "ruleIds": ["AUTH-01", "HOST-01"],
+      "template": {
+        "service": "sts",
+        "path": "/v1/token"
+      },
+      "universeDomain": "-bad.example",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-008",
+      "description": "Service template rejects multi-label service name",
+      "ruleIds": ["AUTH-01", "HOST-01"],
+      "template": {
+        "service": "sts.us-central1",
+        "path": "/v1/token"
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-009",
+      "description": "Fixed enterprise private host URL is preserved verbatim without universe substitution",
+      "ruleIds": ["AUTH-02", "AUTH-06"],
+      "fixed": {
+        "rawUrl": "https://private.corp.example/oauth/token",
+        "allowQuery": true
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://private.corp.example/oauth/token"
+    },
+    {
+      "id": "AUTH-010",
+      "description": "Fixed enterprise www host URL is preserved verbatim",
+      "ruleIds": ["AUTH-02", "AUTH-06"],
+      "fixed": {
+        "rawUrl": "https://www.corp.example:8443/token?grant=1",
+        "allowQuery": true
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://www.corp.example:8443/token?grant=1"
+    },
+    {
+      "id": "AUTH-011",
+      "description": "Fixed purpose-prefixed regional STS URL is accepted verbatim without special-case host parsers",
+      "ruleIds": ["AUTH-02", "AUTH-06"],
+      "fixed": {
+        "rawUrl": "https://content-sts.us-central1.rep.tpc.example/v1/token",
+        "allowQuery": true
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://content-sts.us-central1.rep.tpc.example/v1/token"
+    },
+    {
+      "id": "AUTH-012",
+      "description": "Fixed auth URL rejects plaintext http scheme",
+      "ruleIds": ["AUTH-03"],
+      "fixed": {
+        "rawUrl": "http://sts.googleapis.com/v1/token",
+        "allowQuery": true
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-013",
+      "description": "Fixed auth URL rejects embedded userinfo",
+      "ruleIds": ["AUTH-04"],
+      "fixed": {
+        "rawUrl": "https://user:pass@sts.googleapis.com/v1/token",
+        "allowQuery": true
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-014",
+      "description": "Fixed auth URL rejects fragment",
+      "ruleIds": ["AUTH-04"],
+      "fixed": {
+        "rawUrl": "https://sts.googleapis.com/v1/token#section",
+        "allowQuery": true
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-015",
+      "description": "Fixed auth URL rejects percent-encoded host",
+      "ruleIds": ["AUTH-04"],
+      "fixed": {
+        "rawUrl": "https://sts%2egoogleapis.com/v1/token",
+        "allowQuery": true
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-016",
+      "description": "Fixed auth URL rejects empty IPv6 brackets",
+      "ruleIds": ["AUTH-04"],
+      "fixed": {
+        "rawUrl": "https://[]/v1/token",
+        "allowQuery": true
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-017",
+      "description": "Fixed impersonation URL rejects root path when requireNonRootPath is enabled",
+      "ruleIds": ["AUTH-05"],
+      "fixed": {
+        "rawUrl": "https://iamcredentials.googleapis.com/",
+        "requireNonRootPath": true,
+        "allowQuery": false
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-018",
+      "description": "Fixed impersonation URL rejects query parameters when allowQuery is false",
+      "ruleIds": ["AUTH-05"],
+      "fixed": {
+        "rawUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken?alt=json",
+        "requireNonRootPath": true,
+        "allowQuery": false
+      },
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_AUTH_ENDPOINT"
+    },
+    {
+      "id": "AUTH-019",
+      "description": "Fixed impersonation URL with non-root path and no query succeeds verbatim",
+      "ruleIds": ["AUTH-02", "AUTH-05"],
+      "fixed": {
+        "rawUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken",
+        "requireNonRootPath": true,
+        "allowQuery": false
+      },
+      "universeDomain": "tpc.example",
+      "expectedUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
+    }
+  ]
+}

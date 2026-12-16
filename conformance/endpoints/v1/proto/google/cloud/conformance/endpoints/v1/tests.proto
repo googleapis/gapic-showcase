@@ -1,0 +1,310 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package google.cloud.conformance.endpoints.v1;
+
+option go_package = "github.com/googleapis/gapic-showcase/conformance/endpoints/v1;endpoints";
+option java_multiple_files = true;
+option java_package = "com.google.cloud.conformance.endpoints.v1";
+
+// Root container for any endpoint conformance JSON fixture file.
+message TestFile {
+  repeated UniverseDomainTest universe_domain_tests = 1;
+  repeated AuthEndpointTest auth_endpoint_tests = 2;
+  repeated LegacyDefaultHostTest legacy_default_host_tests = 3;
+  repeated ClientEndpointTest client_endpoint_tests = 4;
+  repeated RequestPathJoinTest request_path_join_tests = 5;
+  repeated SessionUriTest session_uri_tests = 6;
+  repeated DelegatedAuthUniverseTest delegated_auth_universe_tests = 7;
+}
+
+// Ecosystem configuration precedence policy for GOOGLE_CLOUD_UNIVERSE_DOMAIN.
+enum PrecedencePolicy {
+  PRECEDENCE_POLICY_UNSPECIFIED = 0;
+  // Programmatic option overrides environment variable (Go, Java, Python, .NET,
+  // Node.js, PHP, Ruby, Dart, Swift).
+  OPTIONS_FIRST = 1;
+  // Environment variable overrides programmatic option (C++, Rust).
+  ENV_FIRST = 2;
+}
+
+// Client transport profile governing scheme omission and base path handling.
+enum TransportProfile {
+  TRANSPORT_PROFILE_UNSPECIFIED = 0;
+  // Explicit http:// or https:// scheme required; non-root base paths allowed.
+  HTTP = 1;
+  // Bare host[:port] accepted (defaults to https); non-root base paths rejected.
+  GRPC = 2;
+}
+
+// Policy for direct shared-gateway endpoint overrides (private.<ud>,
+// restricted.<ud>, www.<ud>, <ep>.p.<ud>).
+enum SharedGatewayPolicy {
+  SHARED_GATEWAY_POLICY_UNSPECIFIED = 0;
+  // SHOULD: dial gateway while sending logical <service>.<ud> Host/:authority.
+  REWRITE_AUTHORITY = 1;
+  // Legacy DNS-only posture: preserve gateway authority verbatim and pin origin.
+  VERBATIM_PASSTHROUGH = 2;
+}
+
+// Precomputed session-URI validation policy derived during endpoint resolution.
+enum RoutingMode {
+  ROUTING_MODE_UNSPECIFIED = 0;
+  EXACT_ORIGIN_ONLY = 1;
+  GLOBAL_SERVICE = 2;
+  SHARED_GATEWAY = 3;
+}
+
+// Language-neutral error categories so SDK runners assert why an input was
+// rejected without coupling to localized error prose.
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  INVALID_UNIVERSE_DOMAIN = 1;
+  INVALID_AUTH_ENDPOINT = 2;
+  INVALID_ENDPOINT = 3;
+  UNSAFE_BASE_PATH = 4;
+  DISALLOWED_GDU_VIP_IN_CUSTOM_UNIVERSE = 5;
+  BAD_SESSION_URI = 6;
+  CONFLICTING_UNIVERSE_DOMAIN = 7;
+  UNSUPPORTED_UNIVERSE_DOMAIN = 8;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 1a: Flat Universe Domain Resolution (UD-01 .. UD-07)
+// ---------------------------------------------------------------------------
+message UniverseDomainTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  enum TargetLayer {
+    TARGET_LAYER_UNSPECIFIED = 0;
+    AUTH = 1;
+    CLIENT = 2;
+  }
+
+  TargetLayer layer = 4;
+  // Set for CLIENT tests whose outcome depends on precedence policy;
+  // UNSPECIFIED means the outcome applies to all precedence policies.
+  PrecedencePolicy precedence_policy = 5;
+
+  optional string configured_universe_domain = 6;
+  // Used for AUTH JSON fallback ("universe_domain") or CLIENT dual-case alias
+  // conflict checks (universe_domain vs. universeDomain).
+  optional string fallback_or_alias_universe_domain = 7;
+  map<string, string> environment = 8;
+
+  oneof expected {
+    string expected_universe_domain = 9;
+    ErrorCode expected_error = 10;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Suite 1b: Chained / Delegated Auth Universe Domain Resolution (UD-08)
+// ---------------------------------------------------------------------------
+message DelegatedAuthUniverseTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  // Optional explicit ADC or programmatic override applied to the outermost wrapper.
+  optional string configured_universe_domain = 4;
+  // Ordered credential chain from outermost wrapper (index 0) down to leaf source.
+  repeated CredentialChainLayer layers = 5;
+  // Optional environment map verifying Auth never reads GOOGLE_CLOUD_UNIVERSE_DOMAIN.
+  map<string, string> environment = 6;
+
+  oneof expected {
+    ExpectedDelegatedUniverse expected_universe = 7;
+    ErrorCode expected_error = 8;
+  }
+}
+
+message CredentialChainLayer {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // impersonated_service_account JSON or programmatic fixed impersonation URL.
+    IMPERSONATED_FIXED_URL = 1;
+    // Programmatic impersonated credentials targeting a service account principal.
+    IMPERSONATED_TEMPLATE = 2;
+    SERVICE_ACCOUNT = 3;
+    EXTERNAL_ACCOUNT = 4;
+    AUTHORIZED_USER = 5;
+  }
+
+  Kind kind = 1;
+  // Optional "universe_domain" declared on this layer (unset or "" treated as omitted).
+  optional string declared_universe_domain = 2;
+  // Optional fixed impersonation URL for IMPERSONATED_FIXED_URL (verifying no host inference).
+  optional string impersonation_url = 3;
+}
+
+message ExpectedDelegatedUniverse {
+  string outer_universe_domain = 1;
+  string leaf_source_universe_domain = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 2: Auth Endpoint Resolution (AUTH-01 .. AUTH-06)
+// ---------------------------------------------------------------------------
+message AuthEndpointTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  oneof endpoint_input {
+    AuthServiceTemplate template = 4;
+    AuthFixedInput fixed = 5;
+  }
+  string universe_domain = 6;
+
+  oneof expected {
+    string expected_url = 7;
+    ErrorCode expected_error = 8;
+  }
+}
+
+message AuthServiceTemplate {
+  string service = 1;
+  string path = 2;
+}
+
+message AuthFixedInput {
+  string raw_url = 1;
+  bool require_non_root_path = 2;
+  bool allow_query = 3;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 3: Legacy Default Host Bridging (LEG-01 .. LEG-03)
+// ---------------------------------------------------------------------------
+message LegacyDefaultHostTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  string raw_default_endpoint = 4;
+  TransportProfile transport_profile = 5;
+
+  oneof expected {
+    ExpectedDefaultKind expected_kind = 6;
+    ErrorCode expected_error = 7;
+  }
+}
+
+message ExpectedDefaultKind {
+  oneof kind {
+    string service_template = 1;
+    ExpectedFixedEndpoint fixed_default = 2;
+  }
+}
+
+message ExpectedFixedEndpoint {
+  string scheme = 1;
+  string host = 2;
+  string uri_host = 3;
+  int32 port = 4;
+  string base_path = 5;
+  string authority = 6;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 4: Client Endpoint Resolution (PARSE-*, HOST-*, RES-*)
+// ---------------------------------------------------------------------------
+message ClientEndpointTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  TransportProfile transport_profile = 4;
+  // UNSPECIFIED means the expected outcome is identical under all SharedGatewayPolicy values.
+  SharedGatewayPolicy shared_gateway_policy = 5;
+
+  oneof default_endpoint {
+    string service_template = 6;
+    string fixed_default = 7;
+  }
+  // Explicit "" tests UD-04/RES-01 rejection; unset defaults to "googleapis.com".
+  optional string universe_domain = 8;
+  optional string endpoint_override = 9;
+
+  oneof expected {
+    ExpectedResolvedEndpoint expected_endpoint = 10;
+    ErrorCode expected_error = 11;
+  }
+}
+
+message ExpectedResolvedEndpoint {
+  string scheme = 1;
+  bool is_secure = 2;
+  string host = 3;
+  string uri_host = 4;
+  int32 port = 5;
+  string base_path = 6;
+  string universe_domain = 7;
+  string authority = 8;
+  RoutingMode routing_mode = 9;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 5: REST Request Path Joining (PATH-01 .. PATH-04)
+// ---------------------------------------------------------------------------
+message RequestPathJoinTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  string endpoint_override = 4;
+  oneof request_path {
+    string raw_path = 5;
+    string percent_encoded_path = 6;
+  }
+  string expected_url = 7;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 6: Session URI / Redirect Validation (URI-01 .. URI-07)
+// ---------------------------------------------------------------------------
+message SessionUriTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  // UNSPECIFIED means the expected outcome is identical under all SharedGatewayPolicy values.
+  SharedGatewayPolicy shared_gateway_policy = 4;
+  oneof default_endpoint {
+    string service_template = 5;
+    string fixed_default = 6;
+  }
+  string universe_domain = 7;
+  optional string endpoint_override = 8;
+  string session_uri = 9;
+
+  oneof expected {
+    ExpectedSessionRequest expected_request = 10;
+    ErrorCode expected_error = 11;
+  }
+}
+
+message ExpectedSessionRequest {
+  string scheme = 1;
+  string dial_host = 2;
+  int32 dial_port = 3;
+  string percent_encoded_path = 4;
+  string percent_encoded_query = 5;
+  string host_header = 6;
+}

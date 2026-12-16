@@ -1,0 +1,787 @@
+{
+  "clientEndpointTests": [
+    {
+      "id": "EP-001",
+      "description": "Default global service endpoint in GDU",
+      "ruleIds": ["RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.googleapis.com",
+        "uriHost": "storage.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "storage.googleapis.com",
+        "routingMode": "GLOBAL_SERVICE"
+      }
+    },
+    {
+      "id": "EP-002",
+      "description": "Default global service endpoint substitutes custom universe domain",
+      "ruleIds": ["RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.tpc.example",
+        "uriHost": "storage.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "GLOBAL_SERVICE"
+      }
+    },
+    {
+      "id": "EP-003",
+      "description": "Default global service endpoint lowercases dial host while preserving universe_domain casing in authority",
+      "ruleIds": ["UD-07", "PARSE-04", "RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "Tpc.Example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.tpc.example",
+        "uriHost": "storage.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "Tpc.Example",
+        "authority": "storage.Tpc.Example",
+        "routingMode": "GLOBAL_SERVICE"
+      }
+    },
+    {
+      "id": "EP-004",
+      "description": "Explicit empty universe_domain fails fast even with custom endpoint override",
+      "ruleIds": ["UD-04", "RES-01"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "",
+      "endpointOverride": "https://proxy.example.com",
+      "expectedError": "INVALID_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "EP-005",
+      "description": "Explicit whitespace-only universe_domain fails fast on fixed default",
+      "ruleIds": ["UD-04", "RES-01"],
+      "transportProfile": "HTTP",
+      "fixedDefault": "https://localhost:7469",
+      "universeDomain": "   \t\n",
+      "expectedError": "INVALID_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "EP-006",
+      "description": "Non-empty universe_domain with surrounding whitespace is not trimmed and fails DNS validation",
+      "ruleIds": ["UD-07", "HOST-01", "RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": " tpc.example ",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-007",
+      "description": "Malformed universe_domain with consecutive dots fails DNS label validation",
+      "ruleIds": ["HOST-01", "RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "a..b.example",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-008",
+      "description": "Malformed universe_domain with 64-byte label fails RFC 1123 length check",
+      "ruleIds": ["HOST-01", "RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-009",
+      "description": "Invalid service template label fails validation",
+      "ruleIds": ["HOST-01", "RES-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "bad.service",
+      "universeDomain": "googleapis.com",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-010",
+      "description": "Global override with explicit default port omits :443 from authority and keeps GLOBAL_SERVICE",
+      "ruleIds": ["PARSE-06", "HOST-03", "RES-04"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://STORAGE.TPC.EXAMPLE:443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.tpc.example",
+        "uriHost": "storage.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "GLOBAL_SERVICE"
+      }
+    },
+    {
+      "id": "EP-011",
+      "description": "Global override with non-default port preserves :port in authority and pins to EXACT_ORIGIN_ONLY",
+      "ruleIds": ["PARSE-06", "HOST-03", "RES-04"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://storage.tpc.example:8443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.tpc.example",
+        "uriHost": "storage.tpc.example",
+        "port": 8443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example:8443",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-012",
+      "description": "Global override with non-root REST base path pins routing to EXACT_ORIGIN_ONLY",
+      "ruleIds": ["PARSE-08", "HOST-03", "RES-04"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://storage.tpc.example/prefix/",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.tpc.example",
+        "uriHost": "storage.tpc.example",
+        "port": 443,
+        "basePath": "/prefix",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-013",
+      "description": "Same-universe VPC-SC VIP rewrites authority to <service>.<ud> case-insensitively and preserves universe casing",
+      "ruleIds": ["UD-07", "PARSE-04", "HOST-02", "HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "Tpc.Example",
+      "endpointOverride": "https://RESTRICTED.TPC.EXAMPLE",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "restricted.tpc.example",
+        "uriHost": "restricted.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "Tpc.Example",
+        "authority": "storage.Tpc.Example",
+        "routingMode": "SHARED_GATEWAY"
+      }
+    },
+    {
+      "id": "EP-014",
+      "description": "Same-universe VPC-SC VIP under VERBATIM_PASSTHROUGH keeps gateway authority and EXACT_ORIGIN_ONLY",
+      "ruleIds": ["HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "VERBATIM_PASSTHROUGH",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "private.tpc.example",
+        "uriHost": "private.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "private.tpc.example",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-015",
+      "description": "Same-universe VPC-SC VIP on non-default port uses bare <service>.<ud> authority under REWRITE_AUTHORITY",
+      "ruleIds": ["HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example:8443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "private.tpc.example",
+        "uriHost": "private.tpc.example",
+        "port": 8443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "SHARED_GATEWAY"
+      }
+    },
+    {
+      "id": "EP-016",
+      "description": "Same-universe PSC endpoint (<service>-<endpoint>.p.<ud>) rewrites authority under REWRITE_AUTHORITY",
+      "ruleIds": ["HOST-01", "HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://storage-myep.p.tpc.example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage-myep.p.tpc.example",
+        "uriHost": "storage-myep.p.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "SHARED_GATEWAY"
+      }
+    },
+    {
+      "id": "EP-017",
+      "description": "Same-universe legacy www.<ud> rewrites authority under REWRITE_AUTHORITY",
+      "ruleIds": ["HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://www.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "www.googleapis.com",
+        "uriHost": "www.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "storage.googleapis.com",
+        "routingMode": "SHARED_GATEWAY"
+      }
+    },
+    {
+      "id": "EP-018",
+      "description": "Shared gateway with non-root REST base path pins routing to EXACT_ORIGIN_ONLY",
+      "ruleIds": ["PARSE-08", "HOST-04", "RES-05"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example/prefix",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "private.tpc.example",
+        "uriHost": "private.tpc.example",
+        "port": 443,
+        "basePath": "/prefix",
+        "universeDomain": "tpc.example",
+        "authority": "storage.tpc.example",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-019",
+      "description": "Non-GDU universe rejects private.googleapis.com upfront under all shared-gateway policies",
+      "ruleIds": ["RES-02"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.googleapis.com",
+      "expectedError": "DISALLOWED_GDU_VIP_IN_CUSTOM_UNIVERSE"
+    },
+    {
+      "id": "EP-020",
+      "description": "Non-GDU universe rejects uppercase RESTRICTED.GOOGLEAPIS.COM on non-default port even on fixed default",
+      "ruleIds": ["RES-02"],
+      "transportProfile": "HTTP",
+      "fixedDefault": "https://localhost:7469",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://RESTRICTED.GOOGLEAPIS.COM:8443",
+      "expectedError": "DISALLOWED_GDU_VIP_IN_CUSTOM_UNIVERSE"
+    },
+    {
+      "id": "EP-021",
+      "description": "Non-GDU universe rejects bare private.googleapis.com under GRPC",
+      "ruleIds": ["PARSE-02", "RES-02"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "private.googleapis.com",
+      "expectedError": "DISALLOWED_GDU_VIP_IN_CUSTOM_UNIVERSE"
+    },
+    {
+      "id": "EP-022",
+      "description": "Invalid leading-hyphen PSC label is not classified as shared gateway",
+      "ruleIds": ["HOST-01", "HOST-04", "HOST-07", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://-bad.p.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "-bad.p.googleapis.com",
+        "uriHost": "-bad.p.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "-bad.p.googleapis.com",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-023",
+      "description": "Regional endpoint (.rep.) preserves own authority and pins EXACT_ORIGIN_ONLY",
+      "ruleIds": ["HOST-06", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://storage.us-central1.rep.tpc.example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.us-central1.rep.tpc.example",
+        "uriHost": "storage.us-central1.rep.tpc.example",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.us-central1.rep.tpc.example",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-024",
+      "description": "Multi-regional endpoint (MREP SMMR geo code) preserves own authority without rewriting",
+      "ruleIds": ["HOST-06", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "aiplatform",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://aiplatform.eu.rep.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "aiplatform.eu.rep.googleapis.com",
+        "uriHost": "aiplatform.eu.rep.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "aiplatform.eu.rep.googleapis.com",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-025",
+      "description": "Locational endpoint (<region>-<service>.<ud>) preserves own authority and non-default port",
+      "ruleIds": ["PARSE-06", "HOST-05", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "aiplatform",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://us-central1-aiplatform.tpc.example:8443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "us-central1-aiplatform.tpc.example",
+        "uriHost": "us-central1-aiplatform.tpc.example",
+        "port": 8443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "us-central1-aiplatform.tpc.example:8443",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-026",
+      "description": "Purpose-prefixed content-* media REP is unrecognized and preserves own authority verbatim",
+      "ruleIds": ["HOST-07", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://content-storage.us-central1.rep.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "content-storage.us-central1.rep.googleapis.com",
+        "uriHost": "content-storage.us-central1.rep.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "content-storage.us-central1.rep.googleapis.com",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-027",
+      "description": "PSC-REP (*.p.rep.<ud>) is not a shared gateway and stays verbatim",
+      "ruleIds": ["HOST-07", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage.us-central1.p.rep.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.us-central1.p.rep.googleapis.com",
+        "uriHost": "storage.us-central1.p.rep.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "storage.us-central1.p.rep.googleapis.com",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-028",
+      "description": "Cross-universe explicit override stays verbatim and never infers googleapis.com",
+      "ruleIds": ["HOST-02", "HOST-07", "RES-06"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://storage.googleapis.com",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.googleapis.com",
+        "uriHost": "storage.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "storage.googleapis.com",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-029",
+      "description": "Enterprise private.corp.example host is not misclassified as VPC-SC VIP",
+      "ruleIds": ["HOST-02", "HOST-07", "RES-06"],
+      "transportProfile": "HTTP",
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://private.corp.example:8443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "private.corp.example",
+        "uriHost": "private.corp.example",
+        "port": 8443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "private.corp.example:8443",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-030",
+      "description": "Fixed default (Showcase) never substitutes custom universe domain",
+      "ruleIds": ["RES-07"],
+      "transportProfile": "HTTP",
+      "fixedDefault": "https://localhost:7469",
+      "universeDomain": "tpc.example",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "localhost",
+        "uriHost": "localhost",
+        "port": 7469,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "localhost:7469",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-031",
+      "description": "Fixed default with caller override uses override origin and authority",
+      "ruleIds": ["RES-07"],
+      "transportProfile": "HTTP",
+      "fixedDefault": "https://localhost:7469",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "http://127.0.0.1:9000",
+      "expectedEndpoint": {
+        "scheme": "http",
+        "isSecure": false,
+        "host": "127.0.0.1",
+        "uriHost": "127.0.0.1",
+        "port": 9000,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "127.0.0.1:9000",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-032",
+      "description": "REST proxy override preserves non-default port and normalized base path while stripping query",
+      "ruleIds": ["PARSE-06", "PARSE-07", "PARSE-08", "RES-06"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/api/v1///?ignored=1",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "proxy.example.com",
+        "uriHost": "proxy.example.com",
+        "port": 8443,
+        "basePath": "/api/v1",
+        "universeDomain": "googleapis.com",
+        "authority": "proxy.example.com:8443",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-033",
+      "description": "REST proxy base path with raw .. segment is rejected eagerly",
+      "ruleIds": ["PARSE-09"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com/api/../secret",
+      "expectedError": "UNSAFE_BASE_PATH"
+    },
+    {
+      "id": "EP-034",
+      "description": "REST proxy base path with percent-encoded dot-segment is rejected eagerly",
+      "ruleIds": ["PARSE-09"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com/api/%2e%2e/secret",
+      "expectedError": "UNSAFE_BASE_PATH"
+    },
+    {
+      "id": "EP-035",
+      "description": "REST proxy base path with percent-encoded slash traversal is rejected eagerly",
+      "ruleIds": ["PARSE-09"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com/api/..%2fsecret",
+      "expectedError": "UNSAFE_BASE_PATH"
+    },
+    {
+      "id": "EP-036",
+      "description": "REST proxy base path with invalid UTF-8 escape is rejected eagerly",
+      "ruleIds": ["PARSE-09"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com/api/%FF",
+      "expectedError": "UNSAFE_BASE_PATH"
+    },
+    {
+      "id": "EP-037",
+      "description": "IPv6 literal separates unbracketed socket host from bracketed RFC 3986 authority",
+      "ruleIds": ["PARSE-05", "PARSE-06", "RES-07"],
+      "transportProfile": "HTTP",
+      "fixedDefault": "http://[::1]:8080",
+      "universeDomain": "tpc.example",
+      "expectedEndpoint": {
+        "scheme": "http",
+        "isSecure": false,
+        "host": "::1",
+        "uriHost": "[::1]",
+        "port": 8080,
+        "basePath": "",
+        "universeDomain": "tpc.example",
+        "authority": "[::1]:8080",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-038",
+      "description": "IPv6 literal on default https port omits :443 in authority",
+      "ruleIds": ["PARSE-05", "PARSE-06", "RES-06"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://[2001:db8::1]:443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "2001:db8::1",
+        "uriHost": "[2001:db8::1]",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "[2001:db8::1]",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-039",
+      "description": "IPv6 literal with zone identifier is rejected",
+      "ruleIds": ["PARSE-05"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "http://[fe80::1%25eth0]:8080",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-040",
+      "description": "Bracketed non-IPv6 hostname is rejected",
+      "ruleIds": ["PARSE-05"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "http://[localhost]:8080",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-041",
+      "description": "GRPC accepts bare host:port and normalizes scheme to https",
+      "ruleIds": ["PARSE-02", "PARSE-06", "RES-06"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "proxy.example.com:8443",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "proxy.example.com",
+        "uriHost": "proxy.example.com",
+        "port": 8443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "proxy.example.com:8443",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-042",
+      "description": "GRPC accepts bare IPv6 host:port",
+      "ruleIds": ["PARSE-02", "PARSE-05", "PARSE-06", "RES-06"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "[::1]:8080",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "::1",
+        "uriHost": "[::1]",
+        "port": 8080,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "[::1]:8080",
+        "routingMode": "EXACT_ORIGIN_ONLY"
+      }
+    },
+    {
+      "id": "EP-043",
+      "description": "GRPC accepts trailing root slash because it normalizes to empty base_path",
+      "ruleIds": ["PARSE-08", "RES-08"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage.googleapis.com/",
+      "expectedEndpoint": {
+        "scheme": "https",
+        "isSecure": true,
+        "host": "storage.googleapis.com",
+        "uriHost": "storage.googleapis.com",
+        "port": 443,
+        "basePath": "",
+        "universeDomain": "googleapis.com",
+        "authority": "storage.googleapis.com",
+        "routingMode": "GLOBAL_SERVICE"
+      }
+    },
+    {
+      "id": "EP-044",
+      "description": "GRPC rejects non-root base path prefix to prevent silent misconfiguration",
+      "ruleIds": ["PARSE-08", "RES-08"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-045",
+      "description": "HTTP rejects bare host without explicit scheme",
+      "ruleIds": ["PARSE-02"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "storage.googleapis.com:443",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-046",
+      "description": "Rejects empty string and scheme-less leading slash override",
+      "ruleIds": ["PARSE-01"],
+      "transportProfile": "GRPC",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "/v1/prefix",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-047",
+      "description": "Rejects non-http/https scheme",
+      "ruleIds": ["PARSE-02"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "ftp://storage.googleapis.com",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-048",
+      "description": "Rejects embedded userinfo in override",
+      "ruleIds": ["PARSE-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://user:pass@storage.googleapis.com",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-049",
+      "description": "Rejects fragment in override",
+      "ruleIds": ["PARSE-03"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage.googleapis.com#frag",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "EP-050",
+      "description": "Rejects percent-encoded host in override",
+      "ruleIds": ["PARSE-04"],
+      "transportProfile": "HTTP",
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage%2egoogleapis.com",
+      "expectedError": "INVALID_ENDPOINT"
+    }
+  ]
+}
