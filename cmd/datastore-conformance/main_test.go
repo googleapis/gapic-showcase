@@ -34,6 +34,7 @@ import (
 var goSkipPatterns = []string{
 	"HeaderKeyClientIndependenceAndEquality",
 	"KeyDecodedOutputsCarryFullPartition",
+	"LookupEmptyPartitionIdCanonicalization",
 	"LookupExposesEntityMetadata",
 	"LookupFullFidelityReadTimeAndMissingVersion",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
