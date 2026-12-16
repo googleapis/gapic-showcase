@@ -34,6 +34,7 @@ import (
 var goSkipPatterns = []string{
 	"HeaderKeyClientIndependenceAndEquality",
 	"KeyDecodedOutputsCarryFullPartition",
+	"ValueOutOfRangeGeoPointPassThrough",
 }
 
 func startGoHarnessGRPC(t *testing.T) string {
