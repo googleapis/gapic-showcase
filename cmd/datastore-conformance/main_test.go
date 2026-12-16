@@ -43,6 +43,8 @@ var goSkipPatterns = []string{
 	"MutationWriteResultAndCommitMetadata",
 	"QueryNegativeOffsetPassThrough",
 	"QueryProjectionKeylessEntity",
+	"QueryResultEntityMetadataAndMoreResults",
+	"QueryUnknownOrUnspecifiedMoreResultsError",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",
