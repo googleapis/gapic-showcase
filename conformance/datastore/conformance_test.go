@@ -46,6 +46,7 @@ var knownGoDivergences = []string{
 	"RetryNoRetryBeginTransactionDeadlineExceeded",
 	"TxBeginLaterParallelReadsSerialized",
 	"TxPendingMutationTokensForAllWritesAndStaleAttempt",
+	"TxReadOnlyLazyZeroReadsNoRpc",
 	"TxReadOnlyRejectsWrite",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
