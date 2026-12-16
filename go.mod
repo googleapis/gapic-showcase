@@ -1,6 +1,7 @@
 module github.com/googleapis/gapic-showcase
 
 require (
+	cloud.google.com/go/datastore v1.28.1
 	cloud.google.com/go/iam v1.15.1
 	cloud.google.com/go/longrunning v1.5.0
 	github.com/ghodss/yaml v1.0.0
