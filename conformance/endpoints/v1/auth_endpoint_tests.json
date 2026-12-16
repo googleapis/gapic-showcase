@@ -24,24 +24,24 @@
     },
     {
       "id": "AUTH-003",
-      "description": "IAM service template prepends leading slash to non-empty relative path",
+      "description": "IAM service template substitutes custom universe domain",
       "ruleIds": ["AUTH-01"],
       "template": {
         "service": "iamcredentials",
-        "path": "v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
+        "path": "/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
       },
       "universeDomain": "tpc.example",
       "expectedUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/sa@proj.iam.gserviceaccount.com:generateAccessToken"
     },
     {
       "id": "AUTH-004",
-      "description": "Service template rejects empty universe domain",
-      "ruleIds": ["AUTH-01", "HOST-01"],
+      "description": "Service template rejects whitespace-only universe domain without trimming to GDU",
+      "ruleIds": ["UD-07", "AUTH-01", "HOST-01"],
       "template": {
         "service": "sts",
         "path": "/v1/token"
       },
-      "universeDomain": "",
+      "universeDomain": "   ",
       "expectedError": "INVALID_AUTH_ENDPOINT"
     },
     {
@@ -79,13 +79,13 @@
     },
     {
       "id": "AUTH-008",
-      "description": "Service template rejects multi-label service name",
+      "description": "Service template rejects consecutive dots in universe domain",
       "ruleIds": ["AUTH-01", "HOST-01"],
       "template": {
-        "service": "sts.us-central1",
+        "service": "sts",
         "path": "/v1/token"
       },
-      "universeDomain": "googleapis.com",
+      "universeDomain": "a..b.example",
       "expectedError": "INVALID_AUTH_ENDPOINT"
     },
     {

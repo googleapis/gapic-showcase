@@ -37,7 +37,8 @@ protoc \
    - `PrecedencePolicy`: `OPTIONS_FIRST` or `ENV_FIRST`
    - Supported `TransportProfile` values (`HTTP`, `GRPC`)
    - `SharedGatewayPolicy`: `REWRITE_AUTHORITY` (`SHOULD`) or `VERBATIM_PASSTHROUGH`
-3. Execute every test case whose policy field is unset (`UNSPECIFIED`) or matches your SDK's profile.
+   - Dual-case option aliases: only run `UniverseDomainTest` cases with `alias_universe_domain` set if your SDK's client options accept both `universe_domain` and `universeDomain` spellings simultaneously (statically typed SDKs with a single option name skip them).
+3. Execute every test case whose policy fields are unset (`UNSPECIFIED`) or match your SDK's profile.
 4. Inject `environment` maps directly into pure resolution functions rather than mutating process-global environment variables so tests run safely in parallel.
 5. Map native language error types to `ErrorCode` categories rather than matching localized error message strings.
 

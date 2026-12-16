@@ -102,14 +102,19 @@ message UniverseDomainTest {
   PrecedencePolicy precedence_policy = 5;
 
   optional string configured_universe_domain = 6;
-  // Used for AUTH JSON fallback ("universe_domain") or CLIENT dual-case alias
-  // conflict checks (universe_domain vs. universeDomain).
-  optional string fallback_or_alias_universe_domain = 7;
-  map<string, string> environment = 8;
+  // For AUTH tests: "universe_domain" declared in the credential JSON file
+  // (fallback beneath configured_universe_domain).
+  optional string credential_json_universe_domain = 7;
+  // For CLIENT tests in SDKs whose options accept both snake_case
+  // (universe_domain) and camelCase (universeDomain) aliases simultaneously
+  // (e.g., Node.js, PHP). Statically typed SDKs with a single option name skip
+  // cases where this field is set.
+  optional string alias_universe_domain = 8;
+  map<string, string> environment = 9;
 
   oneof expected {
-    string expected_universe_domain = 9;
-    ErrorCode expected_error = 10;
+    string expected_universe_domain = 10;
+    ErrorCode expected_error = 11;
   }
 }
 
@@ -179,7 +184,10 @@ message AuthEndpointTest {
 }
 
 message AuthServiceTemplate {
+  // Standard universe-templated Google Cloud Auth service stub ("sts" or
+  // "iamcredentials").
   string service = 1;
+  // Canonical leading-slash request path (e.g., "/v1/token").
   string path = 2;
 }
 

@@ -115,6 +115,17 @@ func TestFixturesConformToSchema(t *testing.T) {
 				if tc.Layer == UniverseDomainTest_TARGET_LAYER_UNSPECIFIED {
 					t.Errorf("%s: layer must be specified", tc.Id)
 				}
+				if tc.CredentialJsonUniverseDomain != nil && tc.Layer != UniverseDomainTest_AUTH {
+					t.Errorf("%s: credential_json_universe_domain is only valid for AUTH tests", tc.Id)
+				}
+				if tc.AliasUniverseDomain != nil {
+					if tc.Layer != UniverseDomainTest_CLIENT {
+						t.Errorf("%s: alias_universe_domain is only valid for CLIENT tests", tc.Id)
+					}
+					if tc.ConfiguredUniverseDomain == nil {
+						t.Errorf("%s: alias_universe_domain requires configured_universe_domain", tc.Id)
+					}
+				}
 				switch exp := tc.Expected.(type) {
 				case *UniverseDomainTest_ExpectedUniverseDomain:
 					if exp.ExpectedUniverseDomain == "" {
@@ -155,7 +166,22 @@ func TestFixturesConformToSchema(t *testing.T) {
 
 			for _, tc := range tf.AuthEndpointTests {
 				validateCommon(tc.Id, tc.Description, tc.RuleIds)
-				if tc.EndpointInput == nil {
+				switch inp := tc.EndpointInput.(type) {
+				case *AuthEndpointTest_Template:
+					if inp.Template.GetService() != "sts" && inp.Template.GetService() != "iamcredentials" {
+						t.Errorf("%s: template.service must be \"sts\" or \"iamcredentials\", got %q", tc.Id, inp.Template.GetService())
+					}
+					if !strings.HasPrefix(inp.Template.GetPath(), "/") {
+						t.Errorf("%s: template.path must start with '/', got %q", tc.Id, inp.Template.GetPath())
+					}
+					if tc.UniverseDomain == "" {
+						t.Errorf("%s: template universe_domain must be non-empty (empty string is governed by UD-02 fallback)", tc.Id)
+					}
+				case *AuthEndpointTest_Fixed:
+					if inp.Fixed.GetRawUrl() == "" {
+						t.Errorf("%s: fixed.raw_url must be non-empty", tc.Id)
+					}
+				default:
 					t.Errorf("%s: endpoint_input must be set", tc.Id)
 				}
 				switch exp := tc.Expected.(type) {

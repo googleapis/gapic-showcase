@@ -530,10 +530,15 @@ type UniverseDomainTest struct {
 	// UNSPECIFIED means the outcome applies to all precedence policies.
 	PrecedencePolicy         PrecedencePolicy `protobuf:"varint,5,opt,name=precedence_policy,json=precedencePolicy,proto3,enum=google.cloud.conformance.endpoints.v1.PrecedencePolicy" json:"precedence_policy,omitempty"`
 	ConfiguredUniverseDomain *string          `protobuf:"bytes,6,opt,name=configured_universe_domain,json=configuredUniverseDomain,proto3,oneof" json:"configured_universe_domain,omitempty"`
-	// Used for AUTH JSON fallback ("universe_domain") or CLIENT dual-case alias
-	// conflict checks (universe_domain vs. universeDomain).
-	FallbackOrAliasUniverseDomain *string           `protobuf:"bytes,7,opt,name=fallback_or_alias_universe_domain,json=fallbackOrAliasUniverseDomain,proto3,oneof" json:"fallback_or_alias_universe_domain,omitempty"`
-	Environment                   map[string]string `protobuf:"bytes,8,rep,name=environment,proto3" json:"environment,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// For AUTH tests: "universe_domain" declared in the credential JSON file
+	// (fallback beneath configured_universe_domain).
+	CredentialJsonUniverseDomain *string `protobuf:"bytes,7,opt,name=credential_json_universe_domain,json=credentialJsonUniverseDomain,proto3,oneof" json:"credential_json_universe_domain,omitempty"`
+	// For CLIENT tests in SDKs whose options accept both snake_case
+	// (universe_domain) and camelCase (universeDomain) aliases simultaneously
+	// (e.g., Node.js, PHP). Statically typed SDKs with a single option name skip
+	// cases where this field is set.
+	AliasUniverseDomain *string           `protobuf:"bytes,8,opt,name=alias_universe_domain,json=aliasUniverseDomain,proto3,oneof" json:"alias_universe_domain,omitempty"`
+	Environment         map[string]string `protobuf:"bytes,9,rep,name=environment,proto3" json:"environment,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Types that are valid to be assigned to Expected:
 	//
 	//	*UniverseDomainTest_ExpectedUniverseDomain
@@ -615,9 +620,16 @@ func (x *UniverseDomainTest) GetConfiguredUniverseDomain() string {
 	return ""
 }
 
-func (x *UniverseDomainTest) GetFallbackOrAliasUniverseDomain() string {
-	if x != nil && x.FallbackOrAliasUniverseDomain != nil {
-		return *x.FallbackOrAliasUniverseDomain
+func (x *UniverseDomainTest) GetCredentialJsonUniverseDomain() string {
+	if x != nil && x.CredentialJsonUniverseDomain != nil {
+		return *x.CredentialJsonUniverseDomain
+	}
+	return ""
+}
+
+func (x *UniverseDomainTest) GetAliasUniverseDomain() string {
+	if x != nil && x.AliasUniverseDomain != nil {
+		return *x.AliasUniverseDomain
 	}
 	return ""
 }
@@ -659,11 +671,11 @@ type isUniverseDomainTest_Expected interface {
 }
 
 type UniverseDomainTest_ExpectedUniverseDomain struct {
-	ExpectedUniverseDomain string `protobuf:"bytes,9,opt,name=expected_universe_domain,json=expectedUniverseDomain,proto3,oneof"`
+	ExpectedUniverseDomain string `protobuf:"bytes,10,opt,name=expected_universe_domain,json=expectedUniverseDomain,proto3,oneof"`
 }
 
 type UniverseDomainTest_ExpectedError struct {
-	ExpectedError ErrorCode `protobuf:"varint,10,opt,name=expected_error,json=expectedError,proto3,enum=google.cloud.conformance.endpoints.v1.ErrorCode,oneof"`
+	ExpectedError ErrorCode `protobuf:"varint,11,opt,name=expected_error,json=expectedError,proto3,enum=google.cloud.conformance.endpoints.v1.ErrorCode,oneof"`
 }
 
 func (*UniverseDomainTest_ExpectedUniverseDomain) isUniverseDomainTest_Expected() {}
@@ -1084,9 +1096,12 @@ func (*AuthEndpointTest_ExpectedUrl) isAuthEndpointTest_Expected() {}
 func (*AuthEndpointTest_ExpectedError) isAuthEndpointTest_Expected() {}
 
 type AuthServiceTemplate struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Service       string                 `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
-	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Standard universe-templated Google Cloud Auth service stub ("sts" or
+	// "iamcredentials").
+	Service string `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	// Canonical leading-slash request path (e.g., "/v1/token").
+	Path          string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2192,19 +2207,20 @@ const file_google_cloud_conformance_endpoints_v1_tests_proto_rawDesc = "" +
 	"\x15client_endpoint_tests\x18\x04 \x03(\v29.google.cloud.conformance.endpoints.v1.ClientEndpointTestR\x13clientEndpointTests\x12q\n" +
 	"\x17request_path_join_tests\x18\x05 \x03(\v2:.google.cloud.conformance.endpoints.v1.RequestPathJoinTestR\x14requestPathJoinTests\x12a\n" +
 	"\x11session_uri_tests\x18\x06 \x03(\v25.google.cloud.conformance.endpoints.v1.SessionUriTestR\x0fsessionUriTests\x12\x83\x01\n" +
-	"\x1ddelegated_auth_universe_tests\x18\a \x03(\v2@.google.cloud.conformance.endpoints.v1.DelegatedAuthUniverseTestR\x1adelegatedAuthUniverseTests\"\x8f\a\n" +
+	"\x1ddelegated_auth_universe_tests\x18\a \x03(\v2@.google.cloud.conformance.endpoints.v1.DelegatedAuthUniverseTestR\x1adelegatedAuthUniverseTests\"\xdd\a\n" +
 	"\x12UniverseDomainTest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +
 	"\brule_ids\x18\x03 \x03(\tR\aruleIds\x12[\n" +
 	"\x05layer\x18\x04 \x01(\x0e2E.google.cloud.conformance.endpoints.v1.UniverseDomainTest.TargetLayerR\x05layer\x12d\n" +
 	"\x11precedence_policy\x18\x05 \x01(\x0e27.google.cloud.conformance.endpoints.v1.PrecedencePolicyR\x10precedencePolicy\x12A\n" +
-	"\x1aconfigured_universe_domain\x18\x06 \x01(\tH\x01R\x18configuredUniverseDomain\x88\x01\x01\x12M\n" +
-	"!fallback_or_alias_universe_domain\x18\a \x01(\tH\x02R\x1dfallbackOrAliasUniverseDomain\x88\x01\x01\x12l\n" +
-	"\venvironment\x18\b \x03(\v2J.google.cloud.conformance.endpoints.v1.UniverseDomainTest.EnvironmentEntryR\venvironment\x12:\n" +
-	"\x18expected_universe_domain\x18\t \x01(\tH\x00R\x16expectedUniverseDomain\x12Y\n" +
-	"\x0eexpected_error\x18\n" +
-	" \x01(\x0e20.google.cloud.conformance.endpoints.v1.ErrorCodeH\x00R\rexpectedError\x1a>\n" +
+	"\x1aconfigured_universe_domain\x18\x06 \x01(\tH\x01R\x18configuredUniverseDomain\x88\x01\x01\x12J\n" +
+	"\x1fcredential_json_universe_domain\x18\a \x01(\tH\x02R\x1ccredentialJsonUniverseDomain\x88\x01\x01\x127\n" +
+	"\x15alias_universe_domain\x18\b \x01(\tH\x03R\x13aliasUniverseDomain\x88\x01\x01\x12l\n" +
+	"\venvironment\x18\t \x03(\v2J.google.cloud.conformance.endpoints.v1.UniverseDomainTest.EnvironmentEntryR\venvironment\x12:\n" +
+	"\x18expected_universe_domain\x18\n" +
+	" \x01(\tH\x00R\x16expectedUniverseDomain\x12Y\n" +
+	"\x0eexpected_error\x18\v \x01(\x0e20.google.cloud.conformance.endpoints.v1.ErrorCodeH\x00R\rexpectedError\x1a>\n" +
 	"\x10EnvironmentEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"A\n" +
@@ -2215,8 +2231,9 @@ const file_google_cloud_conformance_endpoints_v1_tests_proto_rawDesc = "" +
 	"\x06CLIENT\x10\x02B\n" +
 	"\n" +
 	"\bexpectedB\x1d\n" +
-	"\x1b_configured_universe_domainB$\n" +
-	"\"_fallback_or_alias_universe_domain\"\xac\x05\n" +
+	"\x1b_configured_universe_domainB\"\n" +
+	" _credential_json_universe_domainB\x18\n" +
+	"\x16_alias_universe_domain\"\xac\x05\n" +
 	"\x19DelegatedAuthUniverseTest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +

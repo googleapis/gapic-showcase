@@ -16,7 +16,7 @@
       "ruleIds": ["UD-02"],
       "layer": "AUTH",
       "configuredUniverseDomain": "opt.example",
-      "fallbackOrAliasUniverseDomain": "json.example",
+      "credentialJsonUniverseDomain": "json.example",
       "expectedUniverseDomain": "opt.example"
     },
     {
@@ -25,7 +25,7 @@
       "ruleIds": ["UD-02"],
       "layer": "AUTH",
       "configuredUniverseDomain": "",
-      "fallbackOrAliasUniverseDomain": "json.example",
+      "credentialJsonUniverseDomain": "json.example",
       "expectedUniverseDomain": "json.example"
     },
     {
@@ -33,7 +33,7 @@
       "description": "Auth treats empty string JSON fallback as unset and defaults to googleapis.com",
       "ruleIds": ["UD-01", "UD-02"],
       "layer": "AUTH",
-      "fallbackOrAliasUniverseDomain": "",
+      "credentialJsonUniverseDomain": "",
       "expectedUniverseDomain": "googleapis.com"
     },
     {
@@ -131,7 +131,7 @@
       "ruleIds": ["UD-06"],
       "layer": "CLIENT",
       "configuredUniverseDomain": "a.example",
-      "fallbackOrAliasUniverseDomain": "b.example",
+      "aliasUniverseDomain": "b.example",
       "expectedError": "INVALID_UNIVERSE_DOMAIN"
     },
     {
