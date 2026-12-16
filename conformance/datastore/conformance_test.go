@@ -32,6 +32,7 @@ var knownGoDivergences = []string{
 	"HeaderKeyClientIndependenceAndEquality",
 	"KeyDecodedOutputsCarryFullPartition",
 	"LookupExposesEntityMetadata",
+	"LookupFullFidelityReadTimeAndMissingVersion",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",
