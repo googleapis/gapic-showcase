@@ -42,5 +42,6 @@ func AllScenarios() []Scenario {
 	all = append(all, mutationResultScenarios()...)
 	all = append(all, mutationConflictScenarios()...)
 	all = append(all, mutationPassThroughScenarios()...)
+	all = append(all, queryFilterScenarios()...)
 	return all
 }
