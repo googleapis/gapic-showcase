@@ -35,5 +35,6 @@ func AllScenarios() []Scenario {
 	all = append(all, lookupFullFidelityScenarios()...)
 	all = append(all, lookupBatchScenarios()...)
 	all = append(all, lookupDeferredScenarios()...)
+	all = append(all, lookupOptionScenarios()...)
 	return all
 }
