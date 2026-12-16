@@ -47,6 +47,7 @@ var goSkipPatterns = []string{
 	"QueryResultEntityMetadataAndMoreResults",
 	"QueryUnknownOrUnspecifiedMoreResultsError",
 	"RetryNoRetryBeginTransactionDeadlineExceeded",
+	"TxBeginLaterParallelReadsSerialized",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",

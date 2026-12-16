@@ -44,6 +44,7 @@ var knownGoDivergences = []string{
 	"QueryResultEntityMetadataAndMoreResults",
 	"QueryUnknownOrUnspecifiedMoreResultsError",
 	"RetryNoRetryBeginTransactionDeadlineExceeded",
+	"TxBeginLaterParallelReadsSerialized",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
 	"ValueUnknownWireTypePreservedOrExplicitError",

@@ -57,5 +57,6 @@ func AllScenarios() []Scenario {
 	all = append(all, queryExplainErrorScenarios()...)
 	all = append(all, retryRpcScenarios()...)
 	all = append(all, retryLayeredScenarios()...)
+	all = append(all, txLazyScenarios()...)
 	return all
 }
