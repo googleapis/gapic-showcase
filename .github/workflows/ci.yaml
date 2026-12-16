@@ -105,20 +105,7 @@ jobs:
     - name: Install gapic-showcase server
       run: go install ./cmd/gapic-showcase
     - name: Probe gRPC and REST servers
-      run: |
-        gapic-showcase --version
-        gapic-showcase run &
-        SERVER_PID=$!
-        trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-        for i in $(seq 1 30); do
-          if curl -fsS http://localhost:7469/hello >/dev/null 2>&1; then
-            break
-          fi
-          sleep 0.5
-        done
-        curl -fsS http://localhost:7469/hello
-        curl -fsS -H "Content-Type: application/json" -H "x-goog-api-client: rest/0.0.0 gapic/0.0.0" -d '{"content":"hello!"}' http://localhost:7469/v1beta1/echo:echo
-        SHOWCASE_PROBE_ADDR=localhost:7469 go test -v ./cmd/gapic-showcase -run TestEchoProbe
+      run: SHOWCASE_PROBE_BINARY=gapic-showcase go test -v ./cmd/gapic-showcase -run TestBinaryProbe
   protobufjs-load-test:
     runs-on: ubuntu-latest
     permissions:
