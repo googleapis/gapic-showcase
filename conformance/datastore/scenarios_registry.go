@@ -52,5 +52,6 @@ func AllScenarios() []Scenario {
 	all = append(all, queryVectorScenarios()...)
 	all = append(all, queryGqlScenarios()...)
 	all = append(all, queryAggregationScenarios()...)
+	all = append(all, queryAggregationMultiRowScenarios()...)
 	return all
 }
