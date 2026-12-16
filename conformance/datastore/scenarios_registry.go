@@ -28,5 +28,6 @@ func AllScenarios() []Scenario {
 	all = append(all, keyDecodedPartitionScenarios()...)
 	all = append(all, keyForeignScenarios()...)
 	all = append(all, valueCoreScenarios()...)
+	all = append(all, valueIndexingScenarios()...)
 	return all
 }
