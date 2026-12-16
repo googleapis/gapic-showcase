@@ -33,6 +33,7 @@ import (
 
 var goSkipPatterns = []string{
 	"HeaderKeyClientIndependenceAndEquality",
+	"KeyDecodedOutputsCarryFullPartition",
 }
 
 func startGoHarnessGRPC(t *testing.T) string {
