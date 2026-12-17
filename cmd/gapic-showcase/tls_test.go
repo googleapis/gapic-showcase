@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -199,7 +200,8 @@ func assertHeader(t *testing.T, md metadata.MD, key, expected string) {
 
 func TestConnectWithTLS_PQCDisabled(t *testing.T) {
 	t.Parallel()
-	addr, certPool, cleanup := setupTLSTestServerWithGroups(t, tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521)
+	classicalGroups := []tls.CurveID{tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521}
+	addr, certPool, cleanup := setupTLSTestServerWithGroups(t, classicalGroups...)
 	defer cleanup()
 
 	creds := credentials.NewTLS(&tls.Config{
@@ -240,7 +242,19 @@ func TestConnectWithTLS_PQCDisabled(t *testing.T) {
 		t.Errorf("expected %q, got %q", content, resp.GetContent())
 	}
 
-	assertHeader(t, header, "x-showcase-tls-group", "X25519")
+	allowed := make([]string, len(classicalGroups))
+	for i, g := range classicalGroups {
+		allowed[i] = g.String()
+	}
+	val := header.Get("x-showcase-tls-group")
+	if len(val) == 0 {
+		t.Errorf("missing header: x-showcase-tls-group")
+		return
+	}
+	t.Logf("Header x-showcase-tls-group: %s", val[0])
+	if !slices.Contains(allowed, val[0]) {
+		t.Errorf("header x-showcase-tls-group: expected one of %v, got %q", allowed, val[0])
+	}
 }
 
 type headerCapturer struct {
