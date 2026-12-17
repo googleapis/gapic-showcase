@@ -1,25 +1,32 @@
-// Code generated. DO NOT EDIT.
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 package main
 
 import (
-	"bytes"
-	"context"
 	"fmt"
 	"os"
 
-	"github.com/golang/protobuf/jsonpb"
-	"github.com/golang/protobuf/proto"
 	"github.com/spf13/cobra"
 )
 
-var Verbose, OutputJSON bool
-var ctx = context.Background()
-var marshaler = &jsonpb.Marshaler{Indent: "  "}
+// Verbose controls whether incoming request metadata headers are logged.
+var Verbose bool
 
 func init() {
 	rootCmd.PersistentFlags().BoolVarP(&Verbose, "verbose", "v", false, "Print verbose output")
-	rootCmd.PersistentFlags().BoolVarP(&OutputJSON, "json", "j", false, "Print JSON output")
+	rootCmd.CompletionOptions.DisableDefaultCmd = true
 }
 
 var rootCmd = &cobra.Command{
@@ -36,26 +43,4 @@ func Execute() {
 
 func main() {
 	Execute()
-}
-
-func printVerboseInput(srv, mthd string, data interface{}) {
-	fmt.Println("Service:", srv)
-	fmt.Println("Method:", mthd)
-	fmt.Print("Input: ")
-	printMessage(data)
-}
-
-func printMessage(data interface{}) {
-	var s string
-
-	if msg, ok := data.(proto.Message); ok {
-		s = msg.String()
-		if OutputJSON {
-			var b bytes.Buffer
-			marshaler.Marshal(&b, msg)
-			s = b.String()
-		}
-	}
-
-	fmt.Println(s)
 }

@@ -4,14 +4,13 @@
 
 GAPIC Showcase is an API that demonstrates Generated API Client (GAPIC) features
 and common API patterns used by Google. It follows the [Cloud APIs design
-guide](https://cloud.google.com/apis/design/). This directory contains the command
-line interface (CLI) used to run the Showcase API server and make requests to it,
-and the project provides a server and client implementation that can be run locally
-over both gRPC and HTTP/JSON.
+guide](https://cloud.google.com/apis/design/). This directory contains the
+`gapic-showcase` server binary used to run the Showcase API server locally over
+both gRPC and HTTP/JSON.
 
 ## Installation
 
-The GAPIC Showcase CLI can be installed using two different mechanisms:
+The GAPIC Showcase server can be installed using two different mechanisms:
 downloading the compiled binary from our [releases](https://github.com/googleapis/gapic-showcase/releases)
 page, or simply by installing from source using Go.
 
@@ -20,15 +19,14 @@ page, or simply by installing from source using Go.
 
 Each release includes pre-compiled binaries. Downloading the binaries can
 simplify the CI configuration and speed up your CI builds. The following
-commands are a good starting point 
+commands are a good starting point:
 
 ```sh
-$ export GAPIC_SHOWCASE_VERSION=0.44.0  # use the current version here
+$ export GAPIC_SHOWCASE_VERSION=0.47.1  # use the current version here
 $ export OS=linux
 $ export ARCH=amd64
 $ curl -L https://github.com/googleapis/gapic-showcase/releases/download/v${GAPIC_SHOWCASE_VERSION}/gapic-showcase-${GAPIC_SHOWCASE_VERSION}-${OS}-${ARCH}.tar.gz | sudo tar -zx --directory /usr/local/bin/
-$ gapic-showcase --help
-...
+$ gapic-showcase --version
 ```
 
 ### Source
@@ -36,22 +34,19 @@ $ gapic-showcase --help
 To install from source, use the usual Go commands:
 
 ```sh
-$ export GAPIC_SHOWCASE_VERSION=0.44.0  # use the current version here
+$ export GAPIC_SHOWCASE_VERSION=0.47.1  # use the current version here
 $ go install github.com/googleapis/gapic-showcase/cmd/gapic-showcase@v${GAPIC_SHOWCASE_VERSION}
 $ PATH=$PATH:`go env GOPATH`/bin
-$ gapic-showcase --help
-...
+$ gapic-showcase --version
 ```
-_* Bear in mind this is not a versioned installation so no versioning guarantees
-hold using this installation method._
 
 ## Schema
 The schema of GAPIC Showcase API can be found in [schema/google/showcase/v1beta1](../../schema/google/showcase/v1beta1).
 Its dependencies can be found in the [googleapis/googleapis](https://github.com/googleapis/googleapis)
 submodule.
 
-## Quick Start & CLI Usage
-This quick start guide will show you how to inspect the CLI, start the server, and make a request to it.
+## Quick Start
+This quick start guide will show you how to start the Showcase server and make a request to it.
 
 ```sh
 $ gapic-showcase --help
@@ -62,17 +57,11 @@ $ gapic-showcase --help
 >   gapic-showcase [command]
 >
 > Available Commands:
->   completion  Emits bash a completion for gapic-showcase
->   echo        This service is used showcase the four main types...
 >   help        Help about any command
->   identity    A simple identity service.
->   messaging   A simple messaging service that implements chat...
 >   run         Runs the showcase server
->   testing     A service to facilitate running discrete sets of...
 >
 > Flags:
 >   -h, --help      help for gapic-showcase
->   -j, --json      Print JSON output
 >   -v, --verbose   Print verbose output
 >       --version   version for gapic-showcase
 >
@@ -92,11 +81,20 @@ $ gapic-showcase run --help
 >   gapic-showcase run [flags]
 >
 > Flags:
->   -h, --help          help for run
->   -p, --port string   The port that showcase will be served on. (default ":7469")
+>       --ca-cert-output-file string   Path to write the automatically generated CA certificate (PEM) to.
+>   -f, --fallback-port string         The port that the fallback-proxy will be served on. (default ":1337")
+>   -h, --help                         help for run
+>       --mtls-ca-cert string          The Root CA certificate path for custom mutual TLS channel. (Deprecated: use tls-ca-cert)
+>       --mtls-cert string             The server certificate path for custom mutual TLS channel. (Deprecated: use tls-cert)
+>       --mtls-key string              The server private key path for custom mutual TLS channel. (Deprecated: use tls-key)
+>   -p, --port string                  The port that showcase will be served on. (default ":7469")
+>       --tls                          Automatically generate self-signed TLS certificates in-memory.
+>       --tls-ca-cert string           The Root CA certificate path for custom TLS channel (enables mutual TLS if provided).
+>       --tls-cert string              The server certificate path for TLS channel.
+>       --tls-groups string            Comma-separated list of allowed TLS key exchange group IANA IDs (hex e.g. 0x11ec or decimal) in preference order.
+>       --tls-key string               The server private key path for TLS channel.
 >
 > Global Flags:
->   -j, --json      Print JSON output
 >   -v, --verbose   Print verbose output
 
 
@@ -113,81 +111,15 @@ $ gapic-showcase run --port 1234
 ```
 
 ### Step 2. Make a request
-Open a new terminal window and make a request to the server using a service's
-subcommand, the method's subcommand, and passing the request values as flags:
-
-```
-$ gapic-showcase {service_name} {method_name} --{request_field_name} {value}
-```
-
-Use `--help` on any service or method subcommand to inspect available commands and flags:
+Open a new terminal window and send a REST request with `curl` or use a generated client library:
 
 ```sh
-$ gapic-showcase identity --help
-
-> A simple identity service.
->
-> Usage:
->   gapic-showcase identity [command]
->
-> Available Commands:
->   create-user Creates a user.
->   delete-user Deletes a user, their profile, and all of their...
->   get-user    Retrieves the User with the given uri.
->   list-users  Lists all users.
->   update-user Updates a user.
->
-> Flags:
->       --address string   Set API address used by client. Or use GAPIC-SHOWCASE_IDENTITY_ADDRESS.
->       --api_key string   Set API Key used by the client. Or use GAPIC-SHOWCASE_IDENTITY_API_KEY.
->   -h, --help             help for identity
->       --insecure         Make insecure client connection. Or use GAPIC-SHOWCASE_IDENTITY_INSECURE. Must be used with "address" option
->       --token string     Set Bearer token used by the client. Or use GAPIC-SHOWCASE_IDENTITY_TOKEN.
->
-> Global Flags:
->   -j, --json      Print JSON output
->   -v, --verbose   Print verbose output
->
-> Use "gapic-showcase identity [command] --help" for more information about a command.
-
-
-$ gapic-showcase identity create-user --help
-
-> Creates a user.
->
-> Usage:
->   gapic-showcase identity create-user [flags]
->
-> Flags:
->       --from_file string               Absolute path to JSON file containing request payload
->   -h, --help                           help for create-user
->       --user.create_time.nanos int32
->       --user.create_time.seconds int
->       --user.display_name string
->       --user.email string
->       --user.name string
->       --user.update_time.nanos int32
->       --user.update_time.seconds int
->
-> Global Flags:
->       --address string   Set API address used by client. Or use GAPIC-SHOWCASE_IDENTITY_ADDRESS.
->       --api_key string   Set API Key used by the client. Or use GAPIC-SHOWCASE_IDENTITY_API_KEY.
->       --insecure         Make insecure client connection. Or use GAPIC-SHOWCASE_IDENTITY_INSECURE. Must be used with "address" option
->   -j, --json             Print JSON output
->       --token string     Set Bearer token used by the client. Or use GAPIC-SHOWCASE_IDENTITY_TOKEN.
->   -v, --verbose          Print verbose output
-
-
-$ gapic-showcase \
-  identity \ # Service name
-  create-user \ # Message name
-  --user.display_name Rumble \ # Request fields
-  --user.email rumble@goodboi.com
-> name:"users/0" display_name:"Rumble" email:"rumble@goodboi.com" create_time:<seconds:1554414332 nanos:494679000 > update_time:<seconds:1554414332 nanos:494679000 >
+$ curl -sS -H "Content-Type: application/json" -H "x-goog-api-client: rest/0.0.0 gapic/0.0.0" -d '{"content":"hello!"}' http://localhost:7469/v1beta1/echo:echo
+> {"content":"hello!"}
 ```
-**_Note: You can make requests to this server from your own client but an insecure channel
-must be used since the server does not implement auth. Client library generators with
-Showcase-based integration tests need to provide the insecure channel to the client library
+**_Note: You can make requests to this server from your own client, but an insecure channel
+must be used unless `--tls` or custom TLS flags are configured, since the server does not implement auth. Client library generators with
+Showcase-based integration tests need to provide an insecure channel (or trust the generated CA cert) to the client library
 in the tests._**
 
 #### Example for Node.js:
@@ -308,7 +240,6 @@ diffs, install the pinned `protoc` version specified in
     ```sh
     go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
     go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-    go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_cli@v0.60.0
     go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.60.0
     ```
 
@@ -336,7 +267,6 @@ If successful, you may see changes in the following directories:
 * `server/genproto`
 * `server/genrest`
 * `client/`
-* `cmd/gapic-showcase`
 
 The `regenerate` CI presubmit check runs `compile_protos` on every pull request
 and fails if any generated files in those directories are out of date or
@@ -347,7 +277,7 @@ Then, update the binaries:
     go install ./...
 
 ## Released Artifacts
-GAPIC Showcase releases three main artifacts, a CLI tool, the gapic-showcase
+GAPIC Showcase releases three main artifacts: the `gapic-showcase` server binary, the gapic-showcase
 service protobuf files staged alongside its dependencies, and a protocol buffer
 descriptor set compiled from the gapic-showcase service protos.
 

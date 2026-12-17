@@ -15,7 +15,6 @@
 package util
 
 import (
-	"fmt"
 	"log"
 	"os"
 	"os/exec"
@@ -23,9 +22,9 @@ import (
 )
 
 // CompileProtos regenerates all of the generated source code for the Showcase
-// API including the generated messages, gRPC services, go gapic clients,
-// and the generated CLI. This must be run from the root directory
-// of the gapic-showcase repository.
+// API including the generated messages, gRPC services, REST server handlers,
+// and Go GAPIC clients. This must be run from the root directory of the
+// gapic-showcase repository.
 func CompileProtos(version string) {
 	// Check if protoc is installed.
 	if err := exec.Command("protoc", "--version").Run(); err != nil {
@@ -56,10 +55,6 @@ func CompileProtos(version string) {
 		"--experimental_allow_proto3_optional",
 		"--proto_path=schema/googleapis",
 		"--proto_path=schema",
-		"--go_cli_out=" + filepath.Join("cmd", "gapic-showcase"),
-		"--go_cli_opt=root=gapic-showcase",
-		"--go_cli_opt=gapic=github.com/googleapis/gapic-showcase/client",
-		"--go_cli_opt=fmt=false",
 		"--go_gapic_out=" + outDir,
 		"--go_gapic_opt=omit-snippets",
 		"--go_gapic_opt=go-gapic-package=github.com/googleapis/gapic-showcase/client;client",
@@ -85,38 +80,6 @@ func CompileProtos(version string) {
 		pwd,
 	}
 	Execute(command...)
-
-	// Fix some generated errors.
-	fixes := []struct {
-		file string
-		fix  string
-	}{
-		{
-			"cmd/gapic-showcase/verify-test.go",
-			"/ByteSliceVar/d",
-		},
-		{
-			"cmd/gapic-showcase/wait.go",
-			"s/EndEnd_time/EndEndTime/g",
-		},
-		{
-			"cmd/gapic-showcase/search-blurbs.go",
-			"/if err == iterator.Done {/,/}/d",
-		},
-	}
-	command = []string{
-		"sed",
-		"-i.bak",
-	}
-	for _, f := range fixes {
-		Execute(append(command, f.fix, f.file)...)
-
-		// Remove the backup file.
-		Execute("rm", fmt.Sprintf("%s.bak", f.file))
-	}
-
-	// TODO: Remove this once the CLI generator supports mapped pagination responses.
-	Execute("rm", "-f", "cmd/gapic-showcase/paged-expand-legacy.go")
 
 	// Format generated output
 	Execute("go", "fmt", "./...")

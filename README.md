@@ -47,7 +47,7 @@ We have not yet decided whether Spotter will host:
 
 ## Tools
 
-- **[GAPIC Showcase](cmd/gapic-showcase/README.md):** Local server, CLI, and
+- **[GAPIC Showcase](cmd/gapic-showcase/README.md):** Local server and
   API schema for testing Generated API Client features over gRPC and HTTP/JSON.
 
 ## Development
