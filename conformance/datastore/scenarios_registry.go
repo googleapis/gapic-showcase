@@ -45,5 +45,6 @@ func AllScenarios() []Scenario {
 	all = append(all, queryFilterScenarios()...)
 	all = append(all, queryKindScenarios()...)
 	all = append(all, queryProjectionScenarios()...)
+	all = append(all, queryOrderingScenarios()...)
 	return all
 }

@@ -38,6 +38,7 @@ var knownGoDivergences = []string{
 	"MutationExposesMutationResultMetadata",
 	"MutationUpsertIncompleteKeyEmitsInsert",
 	"MutationWriteResultAndCommitMetadata",
+	"QueryNegativeOffsetPassThrough",
 	"QueryProjectionKeylessEntity",
 	"ValueLegacyMeaningPreservedAndClearedOnReplace",
 	"ValueOutOfRangeGeoPointPassThrough",
