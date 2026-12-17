@@ -37,14 +37,23 @@ jobs:
       run: go install ./util/cmd/protoc-gen-go_rest_server
     - name: Regenerate sources
       run: go run ./util/cmd/compile_protos
+    - name: Regenerate Datastore conformance harnesspb
+      run: |
+        protoc \
+          --proto_path=conformance/datastore/proto \
+          --go_out=. \
+          --go_opt=module=github.com/googleapis/gapic-showcase \
+          --go-grpc_out=. \
+          --go-grpc_opt=module=github.com/googleapis/gapic-showcase,require_unimplemented_servers=false \
+          conformance/datastore/proto/google/cloud/conformance/datastore/v1/harness.proto
     - name: Verify generated sources are up to date
       run: |
-        if [ -n "$(git status --porcelain --untracked-files=all -- client server/genproto server/genrest)" ]; then
+        if [ -n "$(git status --porcelain --untracked-files=all -- client server/genproto server/genrest conformance/datastore/v1/harnesspb)" ]; then
           echo "ERROR: Generated sources are out of date. Please regenerate them using the pinned tool versions in .github/workflows/ci.yaml:"
           echo "  go install ./util/cmd/protoc-gen-go_rest_server && go run ./util/cmd/compile_protos"
           echo ""
-          git status --short --untracked-files=all -- client server/genproto server/genrest
-          git diff -- client server/genproto server/genrest
+          git status --short --untracked-files=all -- client server/genproto server/genrest conformance/datastore/v1/harnesspb
+          git diff -- client server/genproto server/genrest conformance/datastore/v1/harnesspb
           exit 1
         fi
   lint:
