@@ -16,8 +16,10 @@ package datastore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"sync"
 
 	pb "cloud.google.com/go/datastore/apiv1/datastorepb"
@@ -33,28 +35,49 @@ type SimServer struct {
 	*expectQueue
 
 	grpcLis    net.Listener
+	httpLis    net.Listener
 	grpcServer *grpc.Server
+	httpServer *http.Server
 	wg         sync.WaitGroup
 }
 
-// NewSimServer creates and starts a simulated Datastore server listening on 127.0.0.1:0.
+// NewSimServer creates and starts a simulated Datastore server listening on dedicated
+// localhost gRPC and HTTP/JSON (HTTP/1.1 + h2c) ephemeral ports.
 func NewSimServer() (*SimServer, error) {
 	grpcLis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("listen gRPC: %w", err)
 	}
+	httpLis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		_ = grpcLis.Close()
+		return nil, fmt.Errorf("listen HTTP: %w", err)
+	}
+
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
 
 	s := &SimServer{
 		expectQueue: newExpectQueue(),
 		grpcLis:     grpcLis,
+		httpLis:     httpLis,
 		grpcServer:  grpc.NewServer(),
 	}
 	pb.RegisterDatastoreServer(s.grpcServer, s)
+	s.httpServer = &http.Server{
+		Handler:   http.HandlerFunc(s.serveHTTP),
+		Protocols: &protocols,
+	}
 
-	s.wg.Add(1)
+	s.wg.Add(2)
 	go func() {
 		defer s.wg.Done()
 		_ = s.grpcServer.Serve(grpcLis)
+	}()
+	go func() {
+		defer s.wg.Done()
+		_ = s.httpServer.Serve(httpLis)
 	}()
 
 	return s, nil
@@ -65,22 +88,32 @@ func (s *SimServer) GRPCAddr() string {
 	return s.grpcLis.Addr().String()
 }
 
+// HTTPAddr returns the HTTP/JSON listener address in host:port form.
+func (s *SimServer) HTTPAddr() string {
+	return s.httpLis.Addr().String()
+}
+
 // Addr returns the default gRPC listener address in host:port form.
 func (s *SimServer) Addr() string {
 	return s.GRPCAddr()
 }
 
 // AddrFor returns the listener address in host:port form for the requested transport.
-func (s *SimServer) AddrFor(_ harnesspb.Transport) string {
+func (s *SimServer) AddrFor(tr harnesspb.Transport) string {
+	if tr == harnesspb.Transport_TRANSPORT_HTTP_JSON {
+		return s.HTTPAddr()
+	}
 	return s.GRPCAddr()
 }
 
 // Close shuts down the simulated server and waits for serving goroutines to exit.
 func (s *SimServer) Close() error {
 	s.grpcServer.Stop()
-	err := s.grpcLis.Close()
+	errHTTP := s.httpServer.Close()
+	errGLis := s.grpcLis.Close()
+	errHLis := s.httpLis.Close()
 	s.wg.Wait()
-	return err
+	return errors.Join(errHTTP, errGLis, errHLis)
 }
 
 func (s *SimServer) Lookup(ctx context.Context, req *pb.LookupRequest) (*pb.LookupResponse, error) {
