@@ -23,5 +23,6 @@ func AllScenarios() []Scenario {
 	all = append(all, headerKeyIndependenceScenarios()...)
 	all = append(all, keyPathScenarios()...)
 	all = append(all, keyAllocScenarios()...)
+	all = append(all, keyIncompleteErrorScenarios()...)
 	return all
 }
