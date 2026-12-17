@@ -35,15 +35,26 @@ func RunSuite(ctx context.Context, cfg SuiteConfig) (*SuiteReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.NewClient(cfg.HarnessAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	addr := cfg.HarnessAddr
+	var drainStderr func() string
+	if cfg.HarnessCmd != "" {
+		launchedAddr, stopCmd, drainFn, err := launchHarnessCmd(ctx, cfg.HarnessCmd, cfg.HarnessArgs)
+		if err != nil {
+			return nil, err
+		}
+		defer stopCmd()
+		addr = launchedAddr
+		drainStderr = drainFn
+	}
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("dial harness %s: %w", cfg.HarnessAddr, err)
+		return nil, fmt.Errorf("dial harness %s: %w", addr, err)
 	}
 	defer func() { _ = conn.Close() }()
-	return executeScenarios(ctx, cfg, harnesspb.NewDatastoreHarnessClient(conn), runRe, skipRe), nil
+	return executeScenarios(ctx, cfg, harnesspb.NewDatastoreHarnessClient(conn), drainStderr, runRe, skipRe), nil
 }
 
-func executeScenarios(ctx context.Context, cfg SuiteConfig, client harnesspb.DatastoreHarnessClient, runRe, skipRe *regexp.Regexp) *SuiteReport {
+func executeScenarios(ctx context.Context, cfg SuiteConfig, client harnesspb.DatastoreHarnessClient, drainStderr func() string, runRe, skipRe *regexp.Regexp) *SuiteReport {
 	report := &SuiteReport{}
 	for _, tr := range cfg.Transports {
 		for _, sc := range AllScenarios() {
@@ -54,7 +65,7 @@ func executeScenarios(ctx context.Context, cfg SuiteConfig, client harnesspb.Dat
 			if skipRe != nil && skipRe.MatchString(sc.Name) {
 				outcome = ScenarioOutcome{Scenario: sc.Name, Category: sc.Category, SpecRef: sc.SpecRef, Transport: transportLabel(tr), Status: "SKIP", Reason: "matched --skip filter"}
 			} else {
-				outcome = runSingleScenario(ctx, cfg, client, tr, sc)
+				outcome = runSingleScenario(ctx, cfg, client, drainStderr, tr, sc)
 			}
 			switch outcome.Status {
 			case "PASS":
@@ -92,8 +103,11 @@ func toObservedRPCs(calls []RecordedCall) []ObservedRPC {
 	return out
 }
 
-func runSingleScenario(ctx context.Context, cfg SuiteConfig, client harnesspb.DatastoreHarnessClient, tr harnesspb.Transport, sc Scenario) ScenarioOutcome {
+func runSingleScenario(ctx context.Context, cfg SuiteConfig, client harnesspb.DatastoreHarnessClient, drainStderr func() string, tr harnesspb.Transport, sc Scenario) ScenarioOutcome {
 	out := ScenarioOutcome{Scenario: sc.Name, Category: sc.Category, SpecRef: sc.SpecRef, Transport: transportLabel(tr), Status: "PASS"}
+	if drainStderr != nil {
+		_ = drainStderr()
+	}
 	sim, err := NewSimServer()
 	if err != nil {
 		out.Status, out.Reason = "FAIL", fmt.Sprintf("start simulated backend: %v", err)
@@ -114,6 +128,9 @@ func runSingleScenario(ctx context.Context, cfg SuiteConfig, client harnesspb.Da
 	}
 	if scErr != nil {
 		out.Reason = scErr.Error()
+		if cfg.Verbose && drainStderr != nil {
+			out.HarnessStderr = drainStderr()
+		}
 		if isSkippedScenarioErr(scErr) && !cfg.Strict {
 			out.Status = "SKIP"
 		} else {

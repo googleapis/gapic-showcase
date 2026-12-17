@@ -66,12 +66,12 @@ func TestRunSingleScenarioIsolationAndVerbose(t *testing.T) {
 	}
 
 	cfg := SuiteConfig{Timeout: 5 * time.Second, Verbose: true}
-	o1 := runSingleScenario(context.Background(), cfg, srv, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	o1 := runSingleScenario(context.Background(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
 	if o1.Status != "PASS" || len(o1.ObservedRPCs) != 1 || o1.ObservedRPCs[0].Method != "ReserveIds" {
 		t.Fatalf("expected PASS with 1 ObservedRPC, got %+v", o1)
 	}
 	// Second run gets a fresh SimServer with a distinct endpoint and triggers codes.Unimplemented.
-	o2 := runSingleScenario(context.Background(), cfg, srv, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	o2 := runSingleScenario(context.Background(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
 	if o2.Status != "SKIP" {
 		t.Fatalf("expected codes.Unimplemented to SKIP when non-strict, got %+v", o2)
 	}
@@ -80,9 +80,9 @@ func TestRunSingleScenarioIsolationAndVerbose(t *testing.T) {
 	}
 
 	cfg.Strict = true
-	o3 := runSingleScenario(context.Background(), cfg, srv, harnesspb.Transport_TRANSPORT_GRPC, sc)
-	if o3.Status != "FAIL" {
-		t.Fatalf("expected codes.Unimplemented to FAIL under --strict, got %+v", o3)
+	o3 := runSingleScenario(context.Background(), cfg, srv, func() string { return "panic trace" }, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	if o3.Status != "FAIL" || o3.HarnessStderr != "panic trace" {
+		t.Fatalf("expected codes.Unimplemented to FAIL with stderr under --strict, got %+v", o3)
 	}
 }
 
