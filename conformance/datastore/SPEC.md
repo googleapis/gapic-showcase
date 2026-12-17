@@ -101,12 +101,13 @@ conformance/datastore/
 
 ### 3.1 CLI Command & Flags
 
+The CLI binary MUST use the invocation `datastore-conformance [flags] [-- <command> [args...]]`. Passing positional arguments after `--` launches a `DatastoreHarness` subprocess directly without shell splitting (`args[0]` is executed with `args[1:]`).
+
 The CLI binary `datastore-conformance` MUST provide the following flags:
 
 | Flag | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `--harness-addr` | `string` | `""` | Address (`host:port`) of a pre-started `DatastoreHarness` gRPC server. |
-| `--harness-cmd` | `string` | `""` | Shell-style command to launch a `DatastoreHarness` subprocess. |
 | `--transports` | `string` | `"grpc"` | Comma-separated transports to execute (`grpc`, `rest`; aliases `http`, `http_json`, `http-json` map to `rest`). |
 | `--run` | `string` | `""` | Regular expression matching scenario names to include. |
 | `--skip` | `string` | `""` | Regular expression matching scenario names to exclude (marked `SKIP`). |
@@ -119,21 +120,20 @@ The CLI binary `datastore-conformance` MUST provide the following flags:
 
 Before launching any subprocess or starting scenarios, the driver MUST fail with a non-zero exit code if:
 
-1. Both `--harness-addr` and `--harness-cmd` are empty, or both are non-empty.
+1. Neither `--harness-addr` nor a positional harness command is provided, or both are provided.
 2. `--transports` is empty or contains any token other than `grpc`, `rest`, `http`, `http_json`, or `http-json` (case-insensitive).
 3. `--run` or `--skip` is non-empty and fails `regexp.Compile`.
 
 ### 3.3 Subprocess Launch & Teardown Protocol
 
-When `--harness-cmd` is provided, the driver MUST:
+When a positional harness command (`<command> [args...]`) is provided, the driver MUST:
 
 1. Allocate an ephemeral free TCP port `N` on `127.0.0.1:0`.
-2. Split `--harness-cmd` into executable and arguments respecting single quotes, double quotes, and backslash escapes.
-3. If any argument contains `{port}`, replace all occurrences of `{port}` with `<N>`; otherwise append `--port` and `<N>` to the argument list.
-4. Start the child process in an isolated process group on Unix (`Setpgid: true`) so teardown does not leave orphan descendants.
-5. Drain stdout and capture stderr into a thread-safe buffer.
-6. Poll `127.0.0.1:<N>` for gRPC `connectivity.Ready` using insecure credentials for up to 15 seconds. If readiness times out, terminate the child and include captured stderr in the returned error.
-7. On suite completion or cancellation (`SIGINT` / `SIGTERM`), signal the child process group gracefully (`SIGINT`), wait up to 3 seconds, and forcibly kill (`SIGKILL`) if still running.
+2. If any argument in `[args...]` contains `{port}`, replace all occurrences of `{port}` with `<N>`; otherwise append `--port` and `<N>` to the argument list and execute `<command>` directly without shell interpretation.
+3. Start the child process in an isolated process group on Unix (`Setpgid: true`) so teardown does not leave orphan descendants.
+4. Drain stdout and capture stderr into a thread-safe buffer.
+5. Poll `127.0.0.1:<N>` for gRPC `connectivity.Ready` using insecure credentials for up to 15 seconds. If readiness times out, terminate the child and include captured stderr in the returned error.
+6. On suite completion or cancellation (`SIGINT` / `SIGTERM`), signal the child process group gracefully (`SIGINT`), wait up to 3 seconds, and forcibly kill (`SIGKILL`) if still running.
 
 ### 3.4 Execution Loop
 

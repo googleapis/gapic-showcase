@@ -49,6 +49,9 @@ We have not yet decided whether Spotter will host:
 
 - **[GAPIC Showcase](cmd/gapic-showcase/README.md):** Local server and
   API schema for testing Generated API Client features over gRPC and HTTP/JSON.
+- **[Datastore Conformance Runner](cmd/datastore-conformance/README.md):**
+  Language-agnostic conformance test runner and dual-transport (`gRPC` +
+  `HTTP/JSON`) simulated backend for Cloud Datastore client libraries.
 
 ## Development
 
