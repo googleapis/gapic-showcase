@@ -56,24 +56,93 @@ const (
 //
 // DatastoreHarness defines the unary gRPC contract between the Spotter
 // Datastore conformance driver and a thin language-specific test harness.
+//
+// All RPCs are unary. For each RPC, the harness translates the incoming
+// harness request into idiomatic calls on the Cloud Datastore client library
+// under test (configured to target the simulated server endpoint) and
+// translates client outputs and failures into the response message.
+//
+// Client library errors MUST be normalized into the response's ClientError
+// field rather than returned as gRPC status errors. When an option, API, or
+// transport is not supported, the harness MUST set ClientError.kind to
+// ERROR_KIND_FEATURE_NOT_IMPLEMENTED. Returning gRPC UNIMPLEMENTED from an RPC
+// (for example when a harness implements an older schema version) is treated
+// identically to ERROR_KIND_FEATURE_NOT_IMPLEMENTED.
 type DatastoreHarnessClient interface {
+	// Instantiates and configures a Cloud Datastore client instance targeting
+	// the simulated server endpoint specified in CreateClientRequest, and returns
+	// an opaque client_id handle for subsequent RPCs. If the requested transport
+	// or policy configuration is unsupported, populates error with
+	// ERROR_KIND_FEATURE_NOT_IMPLEMENTED (or an appropriate ClientError).
 	CreateClient(ctx context.Context, in *CreateClientRequest, opts ...grpc.CallOption) (*CreateClientResponse, error)
+	// Closes and releases resources associated with client_id created by
+	// CreateClient. Returns an empty CloseClientResponse once cleanup completes.
 	CloseClient(ctx context.Context, in *CloseClientRequest, opts ...grpc.CallOption) (*CloseClientResponse, error)
+	// Invokes the client's AllocateIds operation on client_id using the given
+	// incomplete_keys, namespace_id, and request_options. Populates
+	// allocated_keys in matching request order, or sets error (for example on
+	// invalid ancestors or service failure).
 	AllocateIds(ctx context.Context, in *AllocateIdsHarnessRequest, opts ...grpc.CallOption) (*AllocateIdsHarnessResponse, error)
+	// Invokes key ID reservation on client_id. When sequential_count > 0, invokes
+	// the client's sequential ID reservation helper starting at
+	// sequential_start_key; otherwise invokes ReserveIds on keys. Populates error
+	// if the operation fails or if sequential reservation is unsupported.
 	ReserveIds(ctx context.Context, in *ReserveIdsHarnessRequest, opts ...grpc.CallOption) (*ReserveIdsHarnessResponse, error)
+	// Performs a single-key point read on client_id for the requested key,
+	// honoring read_spec, property_mask, namespace_id, request_options, and
+	// full_fidelity (calling the full-fidelity single-read API when true).
+	// Populates result (normalizing missing entities to found = false rather than
+	// an error) and read_time when available, or sets error on failure.
 	Get(ctx context.Context, in *GetHarnessRequest, opts ...grpc.CallOption) (*GetHarnessResponse, error)
+	// Performs a batch point read on client_id for keys, honoring read_spec,
+	// property_mask, namespace_id, and request_options, including client-side
+	// deferred-key continuation loops. Populates results aligned 1:1 with the
+	// requested keys (missing entries normalized to found = false) and read_time,
+	// or sets error on failure.
 	GetMulti(ctx context.Context, in *GetMultiHarnessRequest, opts ...grpc.CallOption) (*GetMultiHarnessResponse, error)
+	// Writes entity via the client's Put/upsert helper on client_id (including
+	// incomplete-key ID allocation and optional transforms). Populates key (the
+	// resulting key after insert, if allocated) and write_result when exposed by
+	// the library, or sets error on failure.
 	Put(ctx context.Context, in *PutHarnessRequest, opts ...grpc.CallOption) (*PutHarnessResponse, error)
+	// Inserts entity via the client's Insert helper on client_id. Populates key
+	// and write_result on success, or normalizes precondition/conflict failures
+	// (such as ALREADY_EXISTS) into error.
 	Insert(ctx context.Context, in *InsertHarnessRequest, opts ...grpc.CallOption) (*InsertHarnessResponse, error)
+	// Updates entity via the client's Update helper on client_id. Populates
+	// write_result on success, or normalizes failures (such as NOT_FOUND or
+	// incomplete-key client validation errors) into error.
 	Update(ctx context.Context, in *UpdateHarnessRequest, opts ...grpc.CallOption) (*UpdateHarnessResponse, error)
+	// Deletes one or more keys on client_id. When batch is true or len(keys) > 1,
+	// invokes the batch delete helper if distinct from single-key Delete. Populates
+	// write_results in caller order when exposed, or sets error on failure.
 	Delete(ctx context.Context, in *DeleteHarnessRequest, opts ...grpc.CallOption) (*DeleteHarnessResponse, error)
+	// Executes an atomic batch of heterogeneous mutations on client_id with
+	// optional request_options. Populates results aligned with mutations,
+	// commit_time, and index_updates, or sets error on failure.
 	Mutate(ctx context.Context, in *MutateHarnessRequest, opts ...grpc.CallOption) (*MutateHarnessResponse, error)
 	// Reads an entity, optionally modifies selected properties while leaving
-	// others untouched, and writes it back to verify round-trip preservation
-	// of legacy meaning, foreign key partitions, and unknown wire values.
+	// others untouched, and writes it back via Upsert to verify round-trip
+	// preservation of legacy meaning, foreign key partitions, and unknown wire
+	// values. Populates read_entity with the decoded entity before modification,
+	// or sets error if any read/decode/write step fails.
 	RoundTripModify(ctx context.Context, in *RoundTripModifyHarnessRequest, opts ...grpc.CallOption) (*RoundTripModifyHarnessResponse, error)
+	// Executes a structured or GQL query on client_id, iterating results up to
+	// stop_after_items (if > 0) and optionally validating explain_before_done,
+	// round_trip_upsert_results, or check_after_terminal_error. Populates keys,
+	// entities, entity_metadata, cursor, more_results, read_time, explain_metrics,
+	// error, and after_terminal_error.
 	RunQuery(ctx context.Context, in *RunQueryHarnessRequest, opts ...grpc.CallOption) (*RunQueryHarnessResponse, error)
+	// Executes an aggregation query (structured or GQL base query with
+	// aggregations) on client_id, honoring read_spec, explain_options, and
+	// request_options. Populates rows (and single-row convenience results),
+	// read_time, and explain_metrics, or sets error on failure.
 	RunAggregationQuery(ctx context.Context, in *RunAggregationQueryHarnessRequest, opts ...grpc.CallOption) (*RunAggregationQueryHarnessResponse, error)
+	// Executes the client's RunInTransaction loop on client_id, replaying the
+	// declarative steps list inside the transaction callback until commit or
+	// terminal failure. Populates callback_attempts, step_results, commit_time,
+	// index_updates, resolved_pending_keys, resolved_mutation_results,
+	// stale_token_error, and error.
 	RunInTransaction(ctx context.Context, in *RunInTransactionHarnessRequest, opts ...grpc.CallOption) (*RunInTransactionHarnessResponse, error)
 }
 
@@ -241,24 +310,93 @@ func (c *datastoreHarnessClient) RunInTransaction(ctx context.Context, in *RunIn
 //
 // DatastoreHarness defines the unary gRPC contract between the Spotter
 // Datastore conformance driver and a thin language-specific test harness.
+//
+// All RPCs are unary. For each RPC, the harness translates the incoming
+// harness request into idiomatic calls on the Cloud Datastore client library
+// under test (configured to target the simulated server endpoint) and
+// translates client outputs and failures into the response message.
+//
+// Client library errors MUST be normalized into the response's ClientError
+// field rather than returned as gRPC status errors. When an option, API, or
+// transport is not supported, the harness MUST set ClientError.kind to
+// ERROR_KIND_FEATURE_NOT_IMPLEMENTED. Returning gRPC UNIMPLEMENTED from an RPC
+// (for example when a harness implements an older schema version) is treated
+// identically to ERROR_KIND_FEATURE_NOT_IMPLEMENTED.
 type DatastoreHarnessServer interface {
+	// Instantiates and configures a Cloud Datastore client instance targeting
+	// the simulated server endpoint specified in CreateClientRequest, and returns
+	// an opaque client_id handle for subsequent RPCs. If the requested transport
+	// or policy configuration is unsupported, populates error with
+	// ERROR_KIND_FEATURE_NOT_IMPLEMENTED (or an appropriate ClientError).
 	CreateClient(context.Context, *CreateClientRequest) (*CreateClientResponse, error)
+	// Closes and releases resources associated with client_id created by
+	// CreateClient. Returns an empty CloseClientResponse once cleanup completes.
 	CloseClient(context.Context, *CloseClientRequest) (*CloseClientResponse, error)
+	// Invokes the client's AllocateIds operation on client_id using the given
+	// incomplete_keys, namespace_id, and request_options. Populates
+	// allocated_keys in matching request order, or sets error (for example on
+	// invalid ancestors or service failure).
 	AllocateIds(context.Context, *AllocateIdsHarnessRequest) (*AllocateIdsHarnessResponse, error)
+	// Invokes key ID reservation on client_id. When sequential_count > 0, invokes
+	// the client's sequential ID reservation helper starting at
+	// sequential_start_key; otherwise invokes ReserveIds on keys. Populates error
+	// if the operation fails or if sequential reservation is unsupported.
 	ReserveIds(context.Context, *ReserveIdsHarnessRequest) (*ReserveIdsHarnessResponse, error)
+	// Performs a single-key point read on client_id for the requested key,
+	// honoring read_spec, property_mask, namespace_id, request_options, and
+	// full_fidelity (calling the full-fidelity single-read API when true).
+	// Populates result (normalizing missing entities to found = false rather than
+	// an error) and read_time when available, or sets error on failure.
 	Get(context.Context, *GetHarnessRequest) (*GetHarnessResponse, error)
+	// Performs a batch point read on client_id for keys, honoring read_spec,
+	// property_mask, namespace_id, and request_options, including client-side
+	// deferred-key continuation loops. Populates results aligned 1:1 with the
+	// requested keys (missing entries normalized to found = false) and read_time,
+	// or sets error on failure.
 	GetMulti(context.Context, *GetMultiHarnessRequest) (*GetMultiHarnessResponse, error)
+	// Writes entity via the client's Put/upsert helper on client_id (including
+	// incomplete-key ID allocation and optional transforms). Populates key (the
+	// resulting key after insert, if allocated) and write_result when exposed by
+	// the library, or sets error on failure.
 	Put(context.Context, *PutHarnessRequest) (*PutHarnessResponse, error)
+	// Inserts entity via the client's Insert helper on client_id. Populates key
+	// and write_result on success, or normalizes precondition/conflict failures
+	// (such as ALREADY_EXISTS) into error.
 	Insert(context.Context, *InsertHarnessRequest) (*InsertHarnessResponse, error)
+	// Updates entity via the client's Update helper on client_id. Populates
+	// write_result on success, or normalizes failures (such as NOT_FOUND or
+	// incomplete-key client validation errors) into error.
 	Update(context.Context, *UpdateHarnessRequest) (*UpdateHarnessResponse, error)
+	// Deletes one or more keys on client_id. When batch is true or len(keys) > 1,
+	// invokes the batch delete helper if distinct from single-key Delete. Populates
+	// write_results in caller order when exposed, or sets error on failure.
 	Delete(context.Context, *DeleteHarnessRequest) (*DeleteHarnessResponse, error)
+	// Executes an atomic batch of heterogeneous mutations on client_id with
+	// optional request_options. Populates results aligned with mutations,
+	// commit_time, and index_updates, or sets error on failure.
 	Mutate(context.Context, *MutateHarnessRequest) (*MutateHarnessResponse, error)
 	// Reads an entity, optionally modifies selected properties while leaving
-	// others untouched, and writes it back to verify round-trip preservation
-	// of legacy meaning, foreign key partitions, and unknown wire values.
+	// others untouched, and writes it back via Upsert to verify round-trip
+	// preservation of legacy meaning, foreign key partitions, and unknown wire
+	// values. Populates read_entity with the decoded entity before modification,
+	// or sets error if any read/decode/write step fails.
 	RoundTripModify(context.Context, *RoundTripModifyHarnessRequest) (*RoundTripModifyHarnessResponse, error)
+	// Executes a structured or GQL query on client_id, iterating results up to
+	// stop_after_items (if > 0) and optionally validating explain_before_done,
+	// round_trip_upsert_results, or check_after_terminal_error. Populates keys,
+	// entities, entity_metadata, cursor, more_results, read_time, explain_metrics,
+	// error, and after_terminal_error.
 	RunQuery(context.Context, *RunQueryHarnessRequest) (*RunQueryHarnessResponse, error)
+	// Executes an aggregation query (structured or GQL base query with
+	// aggregations) on client_id, honoring read_spec, explain_options, and
+	// request_options. Populates rows (and single-row convenience results),
+	// read_time, and explain_metrics, or sets error on failure.
 	RunAggregationQuery(context.Context, *RunAggregationQueryHarnessRequest) (*RunAggregationQueryHarnessResponse, error)
+	// Executes the client's RunInTransaction loop on client_id, replaying the
+	// declarative steps list inside the transaction callback until commit or
+	// terminal failure. Populates callback_attempts, step_results, commit_time,
+	// index_updates, resolved_pending_keys, resolved_mutation_results,
+	// stale_token_error, and error.
 	RunInTransaction(context.Context, *RunInTransactionHarnessRequest) (*RunInTransactionHarnessResponse, error)
 }
 

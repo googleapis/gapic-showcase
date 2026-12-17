@@ -38,12 +38,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Harness-specific enum selecting the simulated server wire transport to
+// configure when creating a Datastore client.
 type Transport int32
 
 const (
 	Transport_TRANSPORT_UNSPECIFIED Transport = 0
-	Transport_TRANSPORT_GRPC        Transport = 1
-	Transport_TRANSPORT_HTTP_JSON   Transport = 2
+	// gRPC over HTTP/2.
+	Transport_TRANSPORT_GRPC Transport = 1
+	// REST / HTTP+JSON over HTTP/1.1 or h2c.
+	Transport_TRANSPORT_HTTP_JSON Transport = 2
 )
 
 // Enum value maps for Transport.
@@ -87,6 +91,8 @@ func (Transport) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{0}
 }
 
+// Harness-specific normalized taxonomy used to classify errors returned by a
+// client library consistently across languages.
 type ErrorKind int32
 
 const (
@@ -162,6 +168,8 @@ func (ErrorKind) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{1}
 }
 
+// Mirror of google.rpc.Code (canonical gRPC status codes 0-16), duplicated here
+// so harness.proto remains self-contained without importing google/rpc/code.proto.
 type RpcCode int32
 
 const (
@@ -253,6 +261,8 @@ func (RpcCode) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{2}
 }
 
+// Harness-specific key classification controlling whether the harness creates a
+// relative, absolute, or incomplete Datastore key from a KeySpec.
 type KeyKind int32
 
 const (
@@ -309,6 +319,8 @@ func (KeyKind) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{3}
 }
 
+// Mirror of google.datastore.v1.ReadOptions.ReadConsistency specifying whether a
+// non-transactional read requests strong or eventual consistency.
 type ReadConsistencySpec int32
 
 const (
@@ -358,6 +370,8 @@ func (ReadConsistencySpec) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{4}
 }
 
+// Mirror of google.datastore.v1.PropertyTransform.ServerValue specifying
+// server-computed values in PropertyTransformSpec.
 type ServerValueSpec int32
 
 const (
@@ -404,6 +418,8 @@ func (ServerValueSpec) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{5}
 }
 
+// Mirror of the mutation operation variants in google.datastore.v1.Mutation
+// (insert, upsert, update, delete) for MutationSpec.
 type MutationOp int32
 
 const (
@@ -459,6 +475,8 @@ func (MutationOp) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{6}
 }
 
+// Mirror of google.datastore.v1.Mutation.ConflictResolutionStrategy
+// specifying optimistic concurrency conflict handling in MutationSpec.
 type ConflictResolutionStrategySpec int32
 
 const (
@@ -508,6 +526,8 @@ func (ConflictResolutionStrategySpec) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{7}
 }
 
+// Mirror of google.datastore.v1.PropertyFilter.Operator specifying comparison
+// operators in PropertyFilterSpec.
 type PropertyFilterOp int32
 
 const (
@@ -578,6 +598,8 @@ func (PropertyFilterOp) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{8}
 }
 
+// Mirror of google.datastore.v1.CompositeFilter.Operator specifying logical
+// combination (AND/OR) in CompositeFilterSpec.
 type CompositeFilterOp int32
 
 const (
@@ -627,6 +649,8 @@ func (CompositeFilterOp) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{9}
 }
 
+// Mirror of google.datastore.v1.PropertyOrder.Direction specifying sort order
+// in OrderSpec.
 type OrderDirection int32
 
 const (
@@ -676,6 +700,8 @@ func (OrderDirection) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{10}
 }
 
+// Mirror of google.datastore.v1.FindNearest.DistanceMeasure specifying vector
+// similarity metrics in FindNearestSpec.
 type DistanceMeasureSpec int32
 
 const (
@@ -728,6 +754,8 @@ func (DistanceMeasureSpec) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{11}
 }
 
+// Mirror of the aggregation operator variants in
+// google.datastore.v1.AggregationQuery.Aggregation (count, sum, avg).
 type AggregationOp int32
 
 const (
@@ -780,6 +808,8 @@ func (AggregationOp) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{12}
 }
 
+// Mirror of google.datastore.v1.QueryResultBatch.MoreResultsType exposed on
+// RunQueryHarnessResponse to verify iterator termination states.
 type MoreResultsTypeSpec int32
 
 const (
@@ -835,6 +865,8 @@ func (MoreResultsTypeSpec) EnumDescriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{13}
 }
 
+// Mirror of google.rpc.ErrorInfo decoded from service error details and
+// surfaced in ClientError.error_info when a scenario asserts structured error metadata.
 type ErrorInfoSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Reason        string                 `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
@@ -895,6 +927,8 @@ func (x *ErrorInfoSpec) GetMetadata() map[string]string {
 	return nil
 }
 
+// Normalized error payload returned by all DatastoreHarness RPCs and step
+// results so the language-agnostic driver can assert error categories and codes.
 type ClientError struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Kind       ErrorKind              `protobuf:"varint,1,opt,name=kind,proto3,enum=google.cloud.conformance.datastore.v1.ErrorKind" json:"kind,omitempty"`
@@ -972,6 +1006,8 @@ func (x *ClientError) GetMessage() string {
 	return ""
 }
 
+// Mirror of google.datastore.v1.PartitionId specifying project, named
+// database, and namespace scope on KeySpec.
 type PartitionSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
@@ -1032,6 +1068,8 @@ func (x *PartitionSpec) GetNamespaceId() string {
 	return ""
 }
 
+// Mirror of google.datastore.v1.Key.PathElement representing a single kind/id
+// or kind/name segment in KeySpec.path.
 type PathElementSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
@@ -1122,6 +1160,8 @@ func (*PathElementSpec_Id) isPathElementSpec_IdType() {}
 
 func (*PathElementSpec_Name) isPathElementSpec_IdType() {}
 
+// Mirror of google.datastore.v1.Key augmented with KeyKind so scenarios can test
+// relative vs. absolute partition resolution and incomplete keys round-trip.
 type KeySpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Kind          KeyKind                `protobuf:"varint,1,opt,name=kind,proto3,enum=google.cloud.conformance.datastore.v1.KeyKind" json:"kind,omitempty"`
@@ -1182,6 +1222,8 @@ func (x *KeySpec) GetPath() []*PathElementSpec {
 	return nil
 }
 
+// Mirror of google.type.LatLng used to pass GeoPoint property values inside
+// ValueSpec without importing google/type/latlng.proto.
 type LatLngSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Latitude      float64                `protobuf:"fixed64,1,opt,name=latitude,proto3" json:"latitude,omitempty"`
@@ -1234,6 +1276,8 @@ func (x *LatLngSpec) GetLongitude() float64 {
 	return 0
 }
 
+// Client-side representation of a Cloud Datastore floating-point vector
+// embedding (meaning = 20 / __vector__ property wrapper) carried in ValueSpec.
 type VectorSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Elements      []float64              `protobuf:"fixed64,1,rep,packed,name=elements,proto3" json:"elements,omitempty"`
@@ -1278,6 +1322,8 @@ func (x *VectorSpec) GetElements() []float64 {
 	return nil
 }
 
+// Mirror of google.datastore.v1.ArrayValue used for array property values in
+// ValueSpec and array mutation transforms in PropertyTransformSpec.
 type ArraySpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Values        []*ValueSpec           `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
@@ -1323,7 +1369,7 @@ func (x *ArraySpec) GetValues() []*ValueSpec {
 }
 
 // OpaqueWireValue represents an unrecognized wire Value variant preserved
-// losslessly across a read-modify-write cycle.
+// losslessly across a read-modify-write cycle (such as RoundTripModify).
 type OpaqueWireValue struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FieldNumber   int32                  `protobuf:"varint,1,opt,name=field_number,json=fieldNumber,proto3" json:"field_number,omitempty"`
@@ -1376,6 +1422,8 @@ func (x *OpaqueWireValue) GetRawTypeHint() string {
 	return ""
 }
 
+// Mirror of google.datastore.v1.Value used inside EntitySpec properties, query
+// filters, and property transforms.
 type ValueSpec struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ExcludeFromIndexes bool                   `protobuf:"varint,1,opt,name=exclude_from_indexes,json=excludeFromIndexes,proto3" json:"exclude_from_indexes,omitempty"`
@@ -1650,6 +1698,8 @@ func (*ValueSpec_VectorValue) isValueSpec_ValueType() {}
 
 func (*ValueSpec_OpaqueUnknown) isValueSpec_ValueType() {}
 
+// Mirror of google.datastore.v1.Entity passed to write RPCs and returned from
+// read, query, and round-trip RPCs.
 type EntitySpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -1702,6 +1752,8 @@ func (x *EntitySpec) GetProperties() map[string]*ValueSpec {
 	return nil
 }
 
+// Per-entity result metadata exposed by google.datastore.v1.EntityResult
+// (version, timestamps, and cursor) on lookups and query results.
 type EntityMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Version       int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
@@ -1770,6 +1822,8 @@ func (x *EntityMetadata) GetCursor() []byte {
 	return nil
 }
 
+// Normalized outcome for one requested key in GetHarnessResponse,
+// GetMultiHarnessResponse, and TxGetStep / TxParallelReadsResult.
 type FoundEntity struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Point-read misses MUST normalize to found = false rather than an error.
@@ -1840,6 +1894,8 @@ func (x *FoundEntity) GetMissingVersion() int64 {
 	return 0
 }
 
+// Mirror of the read consistency and snapshot options in
+// google.datastore.v1.ReadOptions passed on read, query, and aggregation RPCs.
 type ReadSpec struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ReadConsistency ReadConsistencySpec    `protobuf:"varint,1,opt,name=read_consistency,json=readConsistency,proto3,enum=google.cloud.conformance.datastore.v1.ReadConsistencySpec" json:"read_consistency,omitempty"`
@@ -1892,6 +1948,8 @@ func (x *ReadSpec) GetReadTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// Harness representation of per-RPC client request options (such as request
+// tags) forwarded to headers or request metadata by the client library.
 type RequestOptionsSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RequestTags   []string               `protobuf:"bytes,1,rep,name=request_tags,json=requestTags,proto3" json:"request_tags,omitempty"`
@@ -1936,8 +1994,9 @@ func (x *RequestOptionsSpec) GetRequestTags() []string {
 	return nil
 }
 
-// PropertyMaskSpec uses message presence so an empty paths list (transform-only
-// update) is distinct from an unset mask (full entity replacement).
+// Mirror of google.datastore.v1.PropertyMask. Uses message presence so an empty
+// paths list (transform-only update) is distinct from an unset mask (full
+// entity replacement).
 type PropertyMaskSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Paths         []string               `protobuf:"bytes,1,rep,name=paths,proto3" json:"paths,omitempty"`
@@ -1982,6 +2041,8 @@ func (x *PropertyMaskSpec) GetPaths() []string {
 	return nil
 }
 
+// Mirror of google.datastore.v1.PropertyTransform passed in PutHarnessRequest
+// and MutationSpec to apply atomic server-side property transformations.
 type PropertyTransformSpec struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Property string                 `protobuf:"bytes,1,opt,name=property,proto3" json:"property,omitempty"`
@@ -2136,6 +2197,8 @@ func (*PropertyTransformSpec_AppendMissingElements) isPropertyTransformSpec_Tran
 
 func (*PropertyTransformSpec_RemoveAllFromArray) isPropertyTransformSpec_TransformType() {}
 
+// Mirror of google.datastore.v1.Mutation used inside MutateHarnessRequest and
+// TxMutateStep to describe a single insert, upsert, update, or delete.
 type MutationSpec struct {
 	state                      protoimpl.MessageState         `protogen:"open.v1"`
 	Op                         MutationOp                     `protobuf:"varint,1,opt,name=op,proto3,enum=google.cloud.conformance.datastore.v1.MutationOp" json:"op,omitempty"`
@@ -2236,6 +2299,8 @@ func (x *MutationSpec) GetConflictResolutionStrategy() ConflictResolutionStrateg
 	return ConflictResolutionStrategySpec_CONFLICT_RESOLUTION_STRATEGY_UNSPECIFIED
 }
 
+// Mirror of google.datastore.v1.MutationResult returned in MutateHarnessResponse,
+// WriteResultSpec, and resolved_mutation_results after a transaction commits.
 type MutationResultSpec struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Key              *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -2320,6 +2385,8 @@ func (x *MutationResultSpec) GetTransformResults() []*ValueSpec {
 	return nil
 }
 
+// Combined write result metadata returned by Put, Insert, Update, and Delete
+// harness RPCs, pairing the target key with its MutationResultSpec and commit metadata.
 type WriteResultSpec struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Key            *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -2388,6 +2455,8 @@ func (x *WriteResultSpec) GetIndexUpdates() int32 {
 	return 0
 }
 
+// Mirror of google.datastore.v1.PropertyFilter used inside FilterSpec to
+// constrain a structured query property against a ValueSpec.
 type PropertyFilterSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Property      string                 `protobuf:"bytes,1,opt,name=property,proto3" json:"property,omitempty"`
@@ -2448,6 +2517,8 @@ func (x *PropertyFilterSpec) GetValue() *ValueSpec {
 	return nil
 }
 
+// Mirror of google.datastore.v1.CompositeFilter combining child FilterSpec
+// nodes under an AND or OR operator.
 type CompositeFilterSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Op            CompositeFilterOp      `protobuf:"varint,1,opt,name=op,proto3,enum=google.cloud.conformance.datastore.v1.CompositeFilterOp" json:"op,omitempty"`
@@ -2500,6 +2571,8 @@ func (x *CompositeFilterSpec) GetFilters() []*FilterSpec {
 	return nil
 }
 
+// Mirror of google.datastore.v1.Filter used in StructuredQuerySpec.filter to
+// represent either a leaf PropertyFilterSpec or nested CompositeFilterSpec.
 type FilterSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to FilterType:
@@ -2582,6 +2655,8 @@ func (*FilterSpec_PropertyFilter) isFilterSpec_FilterType() {}
 
 func (*FilterSpec_CompositeFilter) isFilterSpec_FilterType() {}
 
+// Mirror of google.datastore.v1.PropertyOrder used in StructuredQuerySpec.orders
+// to specify a sort property and direction.
 type OrderSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Property      string                 `protobuf:"bytes,1,opt,name=property,proto3" json:"property,omitempty"`
@@ -2634,6 +2709,8 @@ func (x *OrderSpec) GetDirection() OrderDirection {
 	return OrderDirection_ORDER_DIRECTION_UNSPECIFIED
 }
 
+// Mirror of google.datastore.v1.FindNearest used in StructuredQuerySpec for
+// KNN vector similarity search queries.
 type FindNearestSpec struct {
 	state                  protoimpl.MessageState `protogen:"open.v1"`
 	VectorProperty         string                 `protobuf:"bytes,1,opt,name=vector_property,json=vectorProperty,proto3" json:"vector_property,omitempty"`
@@ -2718,6 +2795,8 @@ func (x *FindNearestSpec) GetDistanceThreshold() float64 {
 	return 0
 }
 
+// Mirror of google.datastore.v1.Query used by RunQueryHarnessRequest,
+// RunAggregationQueryHarnessRequest, and transaction query steps.
 type StructuredQuerySpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Single-kind convenience field; ignored when kinds is non-empty.
@@ -2868,6 +2947,8 @@ func (x *StructuredQuerySpec) GetFindNearest() *FindNearestSpec {
 	return nil
 }
 
+// Mirror of google.datastore.v1.GqlQueryParameter representing either a typed
+// ValueSpec or cursor bytes bound into a GqlQuerySpec.
 type GqlBindingSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to BindingType:
@@ -2950,6 +3031,8 @@ func (*GqlBindingSpec_Value) isGqlBindingSpec_BindingType() {}
 
 func (*GqlBindingSpec_Cursor) isGqlBindingSpec_BindingType() {}
 
+// Mirror of google.datastore.v1.GqlQuery passed in RunQueryHarnessRequest,
+// RunAggregationQueryHarnessRequest, and transaction query steps.
 type GqlQuerySpec struct {
 	state              protoimpl.MessageState     `protogen:"open.v1"`
 	QueryString        string                     `protobuf:"bytes,1,opt,name=query_string,json=queryString,proto3" json:"query_string,omitempty"`
@@ -3018,6 +3101,8 @@ func (x *GqlQuerySpec) GetPositionalBindings() []*GqlBindingSpec {
 	return nil
 }
 
+// Mirror of google.datastore.v1.AggregationQuery.Aggregation passed in
+// RunAggregationQueryHarnessRequest and TxRunAggregationQueryStep.
 type AggregationSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Op            AggregationOp          `protobuf:"varint,1,opt,name=op,proto3,enum=google.cloud.conformance.datastore.v1.AggregationOp" json:"op,omitempty"`
@@ -3086,6 +3171,8 @@ func (x *AggregationSpec) GetUpTo() int64 {
 	return 0
 }
 
+// Mirror of google.datastore.v1.ExplainOptions passed in query and aggregation
+// requests to enable query planning or full execution statistics.
 type ExplainOptionsSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Analyze       bool                   `protobuf:"varint,1,opt,name=analyze,proto3" json:"analyze,omitempty"`
@@ -3130,6 +3217,8 @@ func (x *ExplainOptionsSpec) GetAnalyze() bool {
 	return false
 }
 
+// Mirror of google.datastore.v1.PlanSummary returned inside ExplainMetricsView
+// containing index definitions reported by the planner.
 type PlanSummaryView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	IndexesUsed   []*structpb.Struct     `protobuf:"bytes,1,rep,name=indexes_used,json=indexesUsed,proto3" json:"indexes_used,omitempty"`
@@ -3174,6 +3263,8 @@ func (x *PlanSummaryView) GetIndexesUsed() []*structpb.Struct {
 	return nil
 }
 
+// Mirror of google.datastore.v1.ExecutionStats returned inside
+// ExplainMetricsView when a query runs with analyze = true.
 type ExecutionStatsView struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	ResultsReturned   int64                  `protobuf:"varint,1,opt,name=results_returned,json=resultsReturned,proto3" json:"results_returned,omitempty"`
@@ -3242,6 +3333,8 @@ func (x *ExecutionStatsView) GetDebugStats() *structpb.Struct {
 	return nil
 }
 
+// Mirror of google.datastore.v1.ExplainMetrics surfaced on
+// RunQueryHarnessResponse and RunAggregationQueryHarnessResponse.
 type ExplainMetricsView struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	PlanSummary    *PlanSummaryView       `protobuf:"bytes,1,opt,name=plan_summary,json=planSummary,proto3" json:"plan_summary,omitempty"`
@@ -3294,6 +3387,8 @@ func (x *ExplainMetricsView) GetExecutionStats() *ExecutionStatsView {
 	return nil
 }
 
+// Client-level retry and continuation overrides passed in CreateClientRequest
+// or RunInTransactionHarnessRequest for deterministic retry/exhaustion tests.
 type ClientPolicySpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Caps per-RPC transport retries when > 0 (1 = no per-RPC retries).
@@ -3357,6 +3452,8 @@ func (x *ClientPolicySpec) GetInitialBackoff() *durationpb.Duration {
 	return nil
 }
 
+// Request to CreateClient configuring project, database, default namespace,
+// simulated server endpoint, wire transport, and optional retry policy.
 type CreateClientRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ProjectId   string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
@@ -3442,6 +3539,8 @@ func (x *CreateClientRequest) GetPolicy() *ClientPolicySpec {
 	return nil
 }
 
+// Response from CreateClient containing the allocated client handle or an error
+// if client creation or transport/policy configuration is unsupported.
 type CreateClientResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3494,6 +3593,7 @@ func (x *CreateClientResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to CloseClient identifying the client handle to shut down and remove.
 type CloseClientRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3538,6 +3638,7 @@ func (x *CloseClientRequest) GetClientId() string {
 	return ""
 }
 
+// Empty acknowledgment returned by CloseClient.
 type CloseClientResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -3574,6 +3675,8 @@ func (*CloseClientResponse) Descriptor() ([]byte, []int) {
 	return file_google_cloud_conformance_datastore_v1_harness_proto_rawDescGZIP(), []int{37}
 }
 
+// Request to AllocateIds with incomplete template keys and optional namespace
+// or request_options.
 type AllocateIdsHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3642,6 +3745,8 @@ func (x *AllocateIdsHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from AllocateIds returning complete allocated keys in caller order,
+// or error on validation or RPC failure.
 type AllocateIdsHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AllocatedKeys []*KeySpec             `protobuf:"bytes,1,rep,name=allocated_keys,json=allocatedKeys,proto3" json:"allocated_keys,omitempty"`
@@ -3694,6 +3799,8 @@ func (x *AllocateIdsHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to ReserveIds specifying either an explicit list of keys or a
+// sequential range starting at sequential_start_key.
 type ReserveIdsHarnessRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ClientId    string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3779,6 +3886,8 @@ func (x *ReserveIdsHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from ReserveIds containing error if the reservation failed or if
+// sequential reservation is not implemented.
 type ReserveIdsHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Error         *ClientError           `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
@@ -3823,6 +3932,7 @@ func (x *ReserveIdsHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Get performing a single-key point read on client_id.
 type GetHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3916,6 +4026,8 @@ func (x *GetHarnessRequest) GetFullFidelity() bool {
 	return false
 }
 
+// Response from Get returning the FoundEntity result (misses have found = false),
+// optional snapshot read_time, or error.
 type GetHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Result        *FoundEntity           `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
@@ -3976,6 +4088,8 @@ func (x *GetHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to GetMulti performing a batch point read across multiple keys on
+// client_id.
 type GetMultiHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4060,6 +4174,8 @@ func (x *GetMultiHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from GetMulti returning results aligned 1:1 with requested keys,
+// optional snapshot read_time, or error.
 type GetMultiHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Results       []*FoundEntity         `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
@@ -4120,6 +4236,8 @@ func (x *GetMultiHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Put upserting entity (or inserting if key is incomplete) with
+// optional property transforms and request_options.
 type PutHarnessRequest struct {
 	state          protoimpl.MessageState   `protogen:"open.v1"`
 	ClientId       string                   `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4196,6 +4314,8 @@ func (x *PutHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from Put returning the final committed key, optional write_result
+// metadata, or error.
 type PutHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -4256,6 +4376,7 @@ func (x *PutHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Insert creating entity (must not already exist) on client_id.
 type InsertHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4324,6 +4445,8 @@ func (x *InsertHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from Insert returning the final committed key, optional write_result
+// metadata, or error (for example ALREADY_EXISTS).
 type InsertHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -4384,6 +4507,7 @@ func (x *InsertHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Update replacing an existing entity on client_id.
 type UpdateHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4452,6 +4576,8 @@ func (x *UpdateHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from Update returning optional write_result metadata or error (for
+// example NOT_FOUND or client key validation failure).
 type UpdateHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WriteResult   *WriteResultSpec       `protobuf:"bytes,1,opt,name=write_result,json=writeResult,proto3" json:"write_result,omitempty"`
@@ -4504,6 +4630,7 @@ func (x *UpdateHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Delete deleting one or more keys on client_id.
 type DeleteHarnessRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ClientId    string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4581,6 +4708,8 @@ func (x *DeleteHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from Delete returning per-mutation write_results in caller order
+// when exposed, or error.
 type DeleteHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WriteResults  []*WriteResultSpec     `protobuf:"bytes,1,rep,name=write_results,json=writeResults,proto3" json:"write_results,omitempty"`
@@ -4633,6 +4762,8 @@ func (x *DeleteHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to Mutate committing an ordered batch of heterogeneous MutationSpec
+// operations atomically outside a user transaction callback.
 type MutateHarnessRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4701,6 +4832,8 @@ func (x *MutateHarnessRequest) GetRequestOptions() *RequestOptionsSpec {
 	return nil
 }
 
+// Response from Mutate returning per-mutation results, commit_time,
+// index_updates, or error.
 type MutateHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Results       []*MutationResultSpec  `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
@@ -4769,6 +4902,8 @@ func (x *MutateHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to RoundTripModify instructing the harness to read key, replace or
+// mutably touch the specified properties, and Upsert the entity back.
 type RoundTripModifyHarnessRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ClientId string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -4839,6 +4974,8 @@ func (x *RoundTripModifyHarnessRequest) GetTouchProperties() []string {
 	return nil
 }
 
+// Response from RoundTripModify containing the entity decoded on initial read
+// (before modification) or error if read/decode/upsert failed.
 type RoundTripModifyHarnessResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ReadEntity    *EntitySpec            `protobuf:"bytes,1,opt,name=read_entity,json=readEntity,proto3" json:"read_entity,omitempty"`
@@ -4891,6 +5028,8 @@ func (x *RoundTripModifyHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Request to RunQuery executing a structured or GQL query and driving client
+// iterator options under test.
 type RunQueryHarnessRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ClientId    string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -5058,6 +5197,8 @@ func (*RunQueryHarnessRequest_StructuredQuery) isRunQueryHarnessRequest_QuerySpe
 
 func (*RunQueryHarnessRequest_GqlQuery) isRunQueryHarnessRequest_QuerySpec() {}
 
+// Response from RunQuery capturing yielded keys/entities, per-entity metadata,
+// iterator end cursor, more_results state, read_time, explain_metrics, and errors.
 type RunQueryHarnessResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Keys           []*KeySpec             `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
@@ -5167,6 +5308,8 @@ func (x *RunQueryHarnessResponse) GetAfterTerminalError() *ClientError {
 	return nil
 }
 
+// Request to RunAggregationQuery executing a COUNT/SUM/AVG aggregation over a
+// structured or GQL base query on client_id.
 type RunAggregationQueryHarnessRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ClientId    string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -5298,6 +5441,8 @@ func (*RunAggregationQueryHarnessRequest_StructuredQuery) isRunAggregationQueryH
 
 func (*RunAggregationQueryHarnessRequest_GqlQuery) isRunAggregationQueryHarnessRequest_BaseQuery() {}
 
+// One row of aggregate property values decoded from an AggregationResult in
+// RunAggregationQueryHarnessResponse.rows.
 type AggregationResultRow struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Properties    map[string]*ValueSpec  `protobuf:"bytes,1,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
@@ -5342,6 +5487,8 @@ func (x *AggregationResultRow) GetProperties() map[string]*ValueSpec {
 	return nil
 }
 
+// Response from RunAggregationQuery returning all decoded aggregation rows
+// (plus single-row convenience results), read_time, explain_metrics, or error.
 type RunAggregationQueryHarnessResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Convenience single-row map (populated when rows has 1 entry).
@@ -5420,6 +5567,8 @@ func (x *RunAggregationQueryHarnessResponse) GetError() *ClientError {
 	return nil
 }
 
+// Declarative transaction step that performs a single-key Get inside the
+// active transaction and records its FoundEntity result.
 type TxGetStep struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           *KeySpec               `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -5480,6 +5629,8 @@ func (x *TxGetStep) GetNamespaceId() string {
 	return ""
 }
 
+// Declarative transaction step that performs a batch GetMulti inside the
+// active transaction and records its GetMultiHarnessResponse.
 type TxGetMultiStep struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Keys          []*KeySpec             `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
@@ -5540,6 +5691,8 @@ func (x *TxGetMultiStep) GetNamespaceId() string {
 	return ""
 }
 
+// Declarative transaction step that runs a structured or GQL query inside the
+// active transaction and records its RunQueryHarnessResponse.
 type TxRunQueryStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to QuerySpec:
@@ -5654,6 +5807,8 @@ func (*TxRunQueryStep_StructuredQuery) isTxRunQueryStep_QuerySpec() {}
 
 func (*TxRunQueryStep_GqlQuery) isTxRunQueryStep_QuerySpec() {}
 
+// Declarative transaction step that runs an aggregation query inside the active
+// transaction and records its RunAggregationQueryHarnessResponse.
 type TxRunAggregationQueryStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to BaseQuery:
@@ -5760,6 +5915,8 @@ func (*TxRunAggregationQueryStep_StructuredQuery) isTxRunAggregationQueryStep_Ba
 
 func (*TxRunAggregationQueryStep_GqlQuery) isTxRunAggregationQueryStep_BaseQuery() {}
 
+// Declarative transaction step that buffers mutations inside the active
+// transaction and tracks pending keys/tokens for post-commit resolution.
 type TxMutateStep struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Mutations []*MutationSpec        `protobuf:"bytes,1,rep,name=mutations,proto3" json:"mutations,omitempty"`
@@ -5833,6 +5990,8 @@ func (x *TxMutateStep) GetCaptureStaleAttemptToken() bool {
 	return false
 }
 
+// Declarative transaction step that launches concurrent single-key Get calls
+// for all keys inside the active transaction to verify lazy begin serialization.
 type TxParallelReadsStep struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Keys          []*KeySpec             `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
@@ -5877,6 +6036,8 @@ func (x *TxParallelReadsStep) GetKeys() []*KeySpec {
 	return nil
 }
 
+// Declarative transaction step that causes the transaction callback to fail
+// (with either a constructed retryable Datastore error or an application error).
 type TxFailStep struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Message string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
@@ -5931,6 +6092,8 @@ func (x *TxFailStep) GetRetryableDatastoreError() bool {
 	return false
 }
 
+// Tagged union of one declarative operation executed in sequence inside a
+// RunInTransactionHarnessRequest callback attempt.
 type TransactionStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Step:
@@ -6093,6 +6256,8 @@ func (*TransactionStep_ParallelReads) isTransactionStep_Step() {}
 
 func (*TransactionStep_FailCallback) isTransactionStep_Step() {}
 
+// Collected FoundEntity outcomes aligned 1:1 with the keys requested in a
+// TxParallelReadsStep.
 type TxParallelReadsResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Results       []*FoundEntity         `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
@@ -6137,6 +6302,8 @@ func (x *TxParallelReadsResult) GetResults() []*FoundEntity {
 	return nil
 }
 
+// Output captured for one non-mutating TransactionStep executed inside the final
+// (or failing) transaction attempt.
 type TransactionStepResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Result:
@@ -6267,6 +6434,9 @@ func (*TransactionStepResult_RunAggregationQueryResult) isTransactionStepResult_
 
 func (*TransactionStepResult_ParallelReadsResult) isTransactionStepResult_Result() {}
 
+// Request to RunInTransaction specifying transaction options (read_only,
+// read_time, max_attempts, begin_later), optional policy overrides, and the
+// declarative steps executed on each callback attempt.
 type RunInTransactionHarnessRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ClientId    string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -6360,6 +6530,8 @@ func (x *RunInTransactionHarnessRequest) GetPolicy() *ClientPolicySpec {
 	return nil
 }
 
+// Response from RunInTransaction summarizing attempt count, step outputs,
+// commit metadata, resolved pending tokens/results, stale-token error, and error.
 type RunInTransactionHarnessResponse struct {
 	state                   protoimpl.MessageState         `protogen:"open.v1"`
 	CallbackAttempts        int32                          `protobuf:"varint,1,opt,name=callback_attempts,json=callbackAttempts,proto3" json:"callback_attempts,omitempty"`
