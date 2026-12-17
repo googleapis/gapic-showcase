@@ -1,0 +1,1014 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package google.cloud.conformance.datastore.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Google.Cloud.Conformance.Datastore.V1";
+option go_package = "github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb;harnesspb";
+option java_multiple_files = true;
+option java_package = "com.google.cloud.conformance.datastore.v1";
+option ruby_package = "Google::Cloud::Conformance::Datastore::V1";
+
+// DatastoreHarness defines the unary gRPC contract between the Spotter
+// Datastore conformance driver and a thin language-specific test harness.
+//
+// All RPCs are unary. For each RPC, the harness translates the incoming
+// harness request into idiomatic calls on the Cloud Datastore client library
+// under test (configured to target the simulated server endpoint) and
+// translates client outputs and failures into the response message.
+//
+// Client library errors MUST be normalized into the response's ClientError
+// field rather than returned as gRPC status errors. When an option, API, or
+// transport is not supported, the harness MUST set ClientError.kind to
+// ERROR_KIND_FEATURE_NOT_IMPLEMENTED. Returning gRPC UNIMPLEMENTED from an RPC
+// (for example when a harness implements an older schema version) is treated
+// identically to ERROR_KIND_FEATURE_NOT_IMPLEMENTED.
+service DatastoreHarness {
+  // Instantiates and configures a Cloud Datastore client instance targeting
+  // the simulated server endpoint specified in CreateClientRequest, and returns
+  // an opaque client_id handle for subsequent RPCs. If the requested transport
+  // or policy configuration is unsupported, populates error with
+  // ERROR_KIND_FEATURE_NOT_IMPLEMENTED (or an appropriate ClientError).
+  rpc CreateClient(CreateClientRequest) returns (CreateClientResponse);
+
+  // Closes and releases resources associated with client_id created by
+  // CreateClient. Returns an empty CloseClientResponse once cleanup completes.
+  rpc CloseClient(CloseClientRequest) returns (CloseClientResponse);
+
+  // Invokes the client's AllocateIds operation on client_id using the given
+  // incomplete_keys, namespace_id, and request_options. Populates
+  // allocated_keys in matching request order, or sets error (for example on
+  // invalid ancestors or service failure).
+  rpc AllocateIds(AllocateIdsHarnessRequest) returns (AllocateIdsHarnessResponse);
+
+  // Invokes key ID reservation on client_id. When sequential_count > 0, invokes
+  // the client's sequential ID reservation helper starting at
+  // sequential_start_key; otherwise invokes ReserveIds on keys. Populates error
+  // if the operation fails or if sequential reservation is unsupported.
+  rpc ReserveIds(ReserveIdsHarnessRequest) returns (ReserveIdsHarnessResponse);
+
+  // Performs a single-key point read on client_id for the requested key,
+  // honoring read_spec, property_mask, namespace_id, request_options, and
+  // full_fidelity (calling the full-fidelity single-read API when true).
+  // Populates result (normalizing missing entities to found = false rather than
+  // an error) and read_time when available, or sets error on failure.
+  rpc Get(GetHarnessRequest) returns (GetHarnessResponse);
+
+  // Performs a batch point read on client_id for keys, honoring read_spec,
+  // property_mask, namespace_id, and request_options, including client-side
+  // deferred-key continuation loops. Populates results aligned 1:1 with the
+  // requested keys (missing entries normalized to found = false) and read_time,
+  // or sets error on failure.
+  rpc GetMulti(GetMultiHarnessRequest) returns (GetMultiHarnessResponse);
+
+  // Writes entity via the client's Put/upsert helper on client_id (including
+  // incomplete-key ID allocation and optional transforms). Populates key (the
+  // resulting key after insert, if allocated) and write_result when exposed by
+  // the library, or sets error on failure.
+  rpc Put(PutHarnessRequest) returns (PutHarnessResponse);
+
+  // Inserts entity via the client's Insert helper on client_id. Populates key
+  // and write_result on success, or normalizes precondition/conflict failures
+  // (such as ALREADY_EXISTS) into error.
+  rpc Insert(InsertHarnessRequest) returns (InsertHarnessResponse);
+
+  // Updates entity via the client's Update helper on client_id. Populates
+  // write_result on success, or normalizes failures (such as NOT_FOUND or
+  // incomplete-key client validation errors) into error.
+  rpc Update(UpdateHarnessRequest) returns (UpdateHarnessResponse);
+
+  // Deletes one or more keys on client_id. When batch is true or len(keys) > 1,
+  // invokes the batch delete helper if distinct from single-key Delete. Populates
+  // write_results in caller order when exposed, or sets error on failure.
+  rpc Delete(DeleteHarnessRequest) returns (DeleteHarnessResponse);
+
+  // Executes an atomic batch of heterogeneous mutations on client_id with
+  // optional request_options. Populates results aligned with mutations,
+  // commit_time, and index_updates, or sets error on failure.
+  rpc Mutate(MutateHarnessRequest) returns (MutateHarnessResponse);
+
+  // Reads an entity, optionally modifies selected properties while leaving
+  // others untouched, and writes it back via Upsert to verify round-trip
+  // preservation of legacy meaning, foreign key partitions, and unknown wire
+  // values. Populates read_entity with the decoded entity before modification,
+  // or sets error if any read/decode/write step fails.
+  rpc RoundTripModify(RoundTripModifyHarnessRequest)
+      returns (RoundTripModifyHarnessResponse);
+
+  // Executes a structured or GQL query on client_id, iterating results up to
+  // stop_after_items (if > 0) and optionally validating explain_before_done,
+  // round_trip_upsert_results, or check_after_terminal_error. Populates keys,
+  // entities, entity_metadata, cursor, more_results, read_time, explain_metrics,
+  // error, and after_terminal_error.
+  rpc RunQuery(RunQueryHarnessRequest) returns (RunQueryHarnessResponse);
+
+  // Executes an aggregation query (structured or GQL base query with
+  // aggregations) on client_id, honoring read_spec, explain_options, and
+  // request_options. Populates rows (and single-row convenience results),
+  // read_time, and explain_metrics, or sets error on failure.
+  rpc RunAggregationQuery(RunAggregationQueryHarnessRequest)
+      returns (RunAggregationQueryHarnessResponse);
+
+  // Executes the client's RunInTransaction loop on client_id, replaying the
+  // declarative steps list inside the transaction callback until commit or
+  // terminal failure. Populates callback_attempts, step_results, commit_time,
+  // index_updates, resolved_pending_keys, resolved_mutation_results,
+  // stale_token_error, and error.
+  rpc RunInTransaction(RunInTransactionHarnessRequest)
+      returns (RunInTransactionHarnessResponse);
+}
+
+// Harness-specific enum selecting the simulated server wire transport to
+// configure when creating a Datastore client.
+enum Transport {
+  TRANSPORT_UNSPECIFIED = 0;
+  // gRPC over HTTP/2.
+  TRANSPORT_GRPC = 1;
+  // REST / HTTP+JSON over HTTP/1.1 or h2c.
+  TRANSPORT_HTTP_JSON = 2;
+}
+
+// Harness-specific normalized taxonomy used to classify errors returned by a
+// client library consistently across languages.
+enum ErrorKind {
+  ERROR_KIND_UNSPECIFIED = 0;
+  // Error originating from the simulated server or transport.
+  ERROR_KIND_SERVICE = 1;
+  // Request rejected locally before sending an RPC (unencodable request or invalid key shape).
+  ERROR_KIND_CLIENT_VALIDATION = 2;
+  // Invalid lifecycle, iterator, transaction, or response-consistency state.
+  ERROR_KIND_CLIENT_STATE = 3;
+  // Application callback error propagated out of RunInTransaction.
+  ERROR_KIND_CALLBACK = 4;
+  // Client-side deadline cancellation or timeout.
+  ERROR_KIND_TIMEOUT = 5;
+  // Feature, option, or transport not implemented by this client library or harness.
+  ERROR_KIND_FEATURE_NOT_IMPLEMENTED = 6;
+  // Outer continuation or retry loop exhausted its client budget without fabricating a service error.
+  ERROR_KIND_CLIENT_EXHAUSTED = 7;
+  // Explicit decoding error (e.g., when a client rejects an unknown wire Value variant).
+  ERROR_KIND_CLIENT_DECODING = 8;
+}
+
+// Mirror of google.rpc.Code (canonical gRPC status codes 0-16), duplicated here
+// so harness.proto remains self-contained without importing google/rpc/code.proto.
+enum RpcCode {
+  RPC_CODE_OK = 0;
+  RPC_CODE_CANCELLED = 1;
+  RPC_CODE_UNKNOWN = 2;
+  RPC_CODE_INVALID_ARGUMENT = 3;
+  RPC_CODE_DEADLINE_EXCEEDED = 4;
+  RPC_CODE_NOT_FOUND = 5;
+  RPC_CODE_ALREADY_EXISTS = 6;
+  RPC_CODE_PERMISSION_DENIED = 7;
+  RPC_CODE_RESOURCE_EXHAUSTED = 8;
+  RPC_CODE_FAILED_PRECONDITION = 9;
+  RPC_CODE_ABORTED = 10;
+  RPC_CODE_OUT_OF_RANGE = 11;
+  RPC_CODE_UNIMPLEMENTED = 12;
+  RPC_CODE_INTERNAL = 13;
+  RPC_CODE_UNAVAILABLE = 14;
+  RPC_CODE_DATA_LOSS = 15;
+  RPC_CODE_UNAUTHENTICATED = 16;
+}
+
+// Mirror of google.rpc.ErrorInfo decoded from service error details and
+// surfaced in ClientError.error_info when a scenario asserts structured error metadata.
+message ErrorInfoSpec {
+  string reason = 1;
+  string domain = 2;
+  map<string, string> metadata = 3;
+}
+
+// Normalized error payload returned by all DatastoreHarness RPCs and step
+// results so the language-agnostic driver can assert error categories and codes.
+message ClientError {
+  ErrorKind kind = 1;
+  optional RpcCode rpc_code = 2;
+  optional int32 http_status = 3;
+  ErrorInfoSpec error_info = 4;
+  // Diagnostic only; never asserted identically across languages.
+  string message = 5;
+}
+
+// Mirror of google.datastore.v1.PartitionId specifying project, named
+// database, and namespace scope on KeySpec.
+message PartitionSpec {
+  string project_id = 1;
+  string database_id = 2;
+  string namespace_id = 3;
+}
+
+// Mirror of google.datastore.v1.Key.PathElement representing a single kind/id
+// or kind/name segment in KeySpec.path.
+message PathElementSpec {
+  string kind = 1;
+  oneof id_type {
+    int64 id = 2;
+    string name = 3;
+  }
+}
+
+// Harness-specific key classification controlling whether the harness creates a
+// relative, absolute, or incomplete Datastore key from a KeySpec.
+enum KeyKind {
+  // Default: inferred from path/partition for backward compatibility, or explicit below.
+  KEY_KIND_UNSPECIFIED = 0;
+  // Relative key (path only; resolved against the request partition when sent).
+  KEY_KIND_RELATIVE = 1;
+  // Absolute key carrying an explicit PartitionSpec (sent unchanged).
+  KEY_KIND_ABSOLUTE = 2;
+  // Incomplete key (leaf PathElement omits id and name).
+  KEY_KIND_INCOMPLETE = 3;
+}
+
+// Mirror of google.datastore.v1.Key augmented with KeyKind so scenarios can test
+// relative vs. absolute partition resolution and incomplete keys round-trip.
+message KeySpec {
+  KeyKind kind = 1;
+  PartitionSpec partition_id = 2;
+  repeated PathElementSpec path = 3;
+}
+
+// Mirror of google.type.LatLng used to pass GeoPoint property values inside
+// ValueSpec without importing google/type/latlng.proto.
+message LatLngSpec {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+// Client-side representation of a Cloud Datastore floating-point vector
+// embedding (meaning = 20 / __vector__ property wrapper) carried in ValueSpec.
+message VectorSpec {
+  repeated double elements = 1;
+}
+
+// Mirror of google.datastore.v1.ArrayValue used for array property values in
+// ValueSpec and array mutation transforms in PropertyTransformSpec.
+message ArraySpec {
+  repeated ValueSpec values = 1;
+}
+
+// OpaqueWireValue represents an unrecognized wire Value variant preserved
+// losslessly across a read-modify-write cycle (such as RoundTripModify).
+message OpaqueWireValue {
+  int32 field_number = 1;
+  string raw_type_hint = 2;
+}
+
+// Mirror of google.datastore.v1.Value used inside EntitySpec properties, query
+// filters, and property transforms.
+message ValueSpec {
+  bool exclude_from_indexes = 1;
+  int32 meaning = 2;
+  oneof value_type {
+    bool is_null = 3;
+    bool boolean_value = 4;
+    int64 integer_value = 5;
+    double double_value = 6;
+    google.protobuf.Timestamp timestamp_value = 7;
+    KeySpec key_value = 8;
+    string string_value = 9;
+    bytes blob_value = 10;
+    LatLngSpec geo_point_value = 11;
+    EntitySpec entity_value = 12;
+    ArraySpec array_value = 13;
+    VectorSpec vector_value = 14;
+    OpaqueWireValue opaque_unknown = 15;
+  }
+}
+
+// Mirror of google.datastore.v1.Entity passed to write RPCs and returned from
+// read, query, and round-trip RPCs.
+message EntitySpec {
+  KeySpec key = 1;
+  map<string, ValueSpec> properties = 2;
+}
+
+// Per-entity result metadata exposed by google.datastore.v1.EntityResult
+// (version, timestamps, and cursor) on lookups and query results.
+message EntityMetadata {
+  int64 version = 1;
+  google.protobuf.Timestamp create_time = 2;
+  google.protobuf.Timestamp update_time = 3;
+  bytes cursor = 4;
+}
+
+// Normalized outcome for one requested key in GetHarnessResponse,
+// GetMultiHarnessResponse, and TxGetStep / TxParallelReadsResult.
+message FoundEntity {
+  // Point-read misses MUST normalize to found = false rather than an error.
+  bool found = 1;
+  EntitySpec entity = 2;
+  EntityMetadata metadata = 3;
+  // Populated on missing entries when returned by LookupResponse.missing.
+  int64 missing_version = 4;
+}
+
+// Mirror of google.datastore.v1.ReadOptions.ReadConsistency specifying whether a
+// non-transactional read requests strong or eventual consistency.
+enum ReadConsistencySpec {
+  READ_CONSISTENCY_UNSPECIFIED = 0;
+  READ_CONSISTENCY_STRONG = 1;
+  READ_CONSISTENCY_EVENTUAL = 2;
+}
+
+// Mirror of the read consistency and snapshot options in
+// google.datastore.v1.ReadOptions passed on read, query, and aggregation RPCs.
+message ReadSpec {
+  ReadConsistencySpec read_consistency = 1;
+  google.protobuf.Timestamp read_time = 2;
+}
+
+// Harness representation of per-RPC client request options (such as request
+// tags) forwarded to headers or request metadata by the client library.
+message RequestOptionsSpec {
+  repeated string request_tags = 1;
+}
+
+// Mirror of google.datastore.v1.PropertyMask. Uses message presence so an empty
+// paths list (transform-only update) is distinct from an unset mask (full
+// entity replacement).
+message PropertyMaskSpec {
+  repeated string paths = 1;
+}
+
+// Mirror of google.datastore.v1.PropertyTransform.ServerValue specifying
+// server-computed values in PropertyTransformSpec.
+enum ServerValueSpec {
+  SERVER_VALUE_UNSPECIFIED = 0;
+  SERVER_VALUE_REQUEST_TIME = 1;
+}
+
+// Mirror of google.datastore.v1.PropertyTransform passed in PutHarnessRequest
+// and MutationSpec to apply atomic server-side property transformations.
+message PropertyTransformSpec {
+  string property = 1;
+  oneof transform_type {
+    ServerValueSpec set_to_server_value = 2;
+    ValueSpec increment = 3;
+    ValueSpec maximum = 4;
+    ValueSpec minimum = 5;
+    ArraySpec append_missing_elements = 6;
+    ArraySpec remove_all_from_array = 7;
+  }
+}
+
+// Mirror of the mutation operation variants in google.datastore.v1.Mutation
+// (insert, upsert, update, delete) for MutationSpec.
+enum MutationOp {
+  MUTATION_OP_UNSPECIFIED = 0;
+  MUTATION_OP_INSERT = 1;
+  MUTATION_OP_UPSERT = 2;
+  MUTATION_OP_UPDATE = 3;
+  MUTATION_OP_DELETE = 4;
+}
+
+// Mirror of google.datastore.v1.Mutation.ConflictResolutionStrategy
+// specifying optimistic concurrency conflict handling in MutationSpec.
+enum ConflictResolutionStrategySpec {
+  CONFLICT_RESOLUTION_STRATEGY_UNSPECIFIED = 0;
+  CONFLICT_RESOLUTION_STRATEGY_SERVER_VALUE = 1;
+  CONFLICT_RESOLUTION_STRATEGY_FAIL = 2;
+}
+
+// Mirror of google.datastore.v1.Mutation used inside MutateHarnessRequest and
+// TxMutateStep to describe a single insert, upsert, update, or delete.
+message MutationSpec {
+  MutationOp op = 1;
+  EntitySpec entity = 2;
+  KeySpec delete_key = 3;
+  PropertyMaskSpec property_mask = 4;
+  repeated PropertyTransformSpec transforms = 5;
+  optional int64 base_version = 6;
+  google.protobuf.Timestamp update_time = 7;
+  ConflictResolutionStrategySpec conflict_resolution_strategy = 8;
+}
+
+// Mirror of google.datastore.v1.MutationResult returned in MutateHarnessResponse,
+// WriteResultSpec, and resolved_mutation_results after a transaction commits.
+message MutationResultSpec {
+  KeySpec key = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp create_time = 3;
+  google.protobuf.Timestamp update_time = 4;
+  bool conflict_detected = 5;
+  repeated ValueSpec transform_results = 6;
+}
+
+// Combined write result metadata returned by Put, Insert, Update, and Delete
+// harness RPCs, pairing the target key with its MutationResultSpec and commit metadata.
+message WriteResultSpec {
+  KeySpec key = 1;
+  MutationResultSpec mutation_result = 2;
+  google.protobuf.Timestamp commit_time = 3;
+  int32 index_updates = 4;
+}
+
+// Mirror of google.datastore.v1.PropertyFilter.Operator specifying comparison
+// operators in PropertyFilterSpec.
+enum PropertyFilterOp {
+  PROPERTY_FILTER_OP_UNSPECIFIED = 0;
+  PROPERTY_FILTER_OP_LESS_THAN = 1;
+  PROPERTY_FILTER_OP_LESS_THAN_OR_EQUAL = 2;
+  PROPERTY_FILTER_OP_GREATER_THAN = 3;
+  PROPERTY_FILTER_OP_GREATER_THAN_OR_EQUAL = 4;
+  PROPERTY_FILTER_OP_EQUAL = 5;
+  PROPERTY_FILTER_OP_IN = 6;
+  PROPERTY_FILTER_OP_NOT_EQUAL = 7;
+  PROPERTY_FILTER_OP_HAS_ANCESTOR = 8;
+  PROPERTY_FILTER_OP_NOT_IN = 9;
+}
+
+// Mirror of google.datastore.v1.CompositeFilter.Operator specifying logical
+// combination (AND/OR) in CompositeFilterSpec.
+enum CompositeFilterOp {
+  COMPOSITE_FILTER_OP_UNSPECIFIED = 0;
+  COMPOSITE_FILTER_OP_AND = 1;
+  COMPOSITE_FILTER_OP_OR = 2;
+}
+
+// Mirror of google.datastore.v1.PropertyFilter used inside FilterSpec to
+// constrain a structured query property against a ValueSpec.
+message PropertyFilterSpec {
+  string property = 1;
+  PropertyFilterOp op = 2;
+  ValueSpec value = 3;
+}
+
+// Mirror of google.datastore.v1.CompositeFilter combining child FilterSpec
+// nodes under an AND or OR operator.
+message CompositeFilterSpec {
+  CompositeFilterOp op = 1;
+  repeated FilterSpec filters = 2;
+}
+
+// Mirror of google.datastore.v1.Filter used in StructuredQuerySpec.filter to
+// represent either a leaf PropertyFilterSpec or nested CompositeFilterSpec.
+message FilterSpec {
+  oneof filter_type {
+    PropertyFilterSpec property_filter = 1;
+    CompositeFilterSpec composite_filter = 2;
+  }
+}
+
+// Mirror of google.datastore.v1.PropertyOrder.Direction specifying sort order
+// in OrderSpec.
+enum OrderDirection {
+  ORDER_DIRECTION_UNSPECIFIED = 0;
+  ORDER_DIRECTION_ASCENDING = 1;
+  ORDER_DIRECTION_DESCENDING = 2;
+}
+
+// Mirror of google.datastore.v1.PropertyOrder used in StructuredQuerySpec.orders
+// to specify a sort property and direction.
+message OrderSpec {
+  string property = 1;
+  OrderDirection direction = 2;
+}
+
+// Mirror of google.datastore.v1.FindNearest.DistanceMeasure specifying vector
+// similarity metrics in FindNearestSpec.
+enum DistanceMeasureSpec {
+  DISTANCE_MEASURE_UNSPECIFIED = 0;
+  DISTANCE_MEASURE_EUCLIDEAN = 1;
+  DISTANCE_MEASURE_COSINE = 2;
+  DISTANCE_MEASURE_DOT_PRODUCT = 3;
+}
+
+// Mirror of google.datastore.v1.FindNearest used in StructuredQuerySpec for
+// KNN vector similarity search queries.
+message FindNearestSpec {
+  string vector_property = 1;
+  VectorSpec query_vector = 2;
+  DistanceMeasureSpec distance_measure = 3;
+  optional int32 limit = 4;
+  string distance_result_property = 5;
+  optional double distance_threshold = 6;
+}
+
+// Mirror of google.datastore.v1.Query used by RunQueryHarnessRequest,
+// RunAggregationQueryHarnessRequest, and transaction query steps.
+message StructuredQuerySpec {
+  // Single-kind convenience field; ignored when kinds is non-empty.
+  string kind = 1;
+  // Multi-kind list mirroring google.datastore.v1.Query.kind.
+  repeated string kinds = 14;
+  KeySpec ancestor_key = 2;
+  FilterSpec filter = 3;
+  repeated string projections = 4;
+  bool keys_only = 5;
+  bool distinct = 6;
+  repeated string distinct_on = 7;
+  repeated OrderSpec orders = 8;
+  optional int32 limit = 9;
+  optional int32 offset = 10;
+  bytes start_cursor = 11;
+  bytes end_cursor = 12;
+  FindNearestSpec find_nearest = 13;
+}
+
+// Mirror of google.datastore.v1.GqlQueryParameter representing either a typed
+// ValueSpec or cursor bytes bound into a GqlQuerySpec.
+message GqlBindingSpec {
+  oneof binding_type {
+    ValueSpec value = 1;
+    bytes cursor = 2;
+  }
+}
+
+// Mirror of google.datastore.v1.GqlQuery passed in RunQueryHarnessRequest,
+// RunAggregationQueryHarnessRequest, and transaction query steps.
+message GqlQuerySpec {
+  string query_string = 1;
+  bool allow_literals = 2;
+  map<string, GqlBindingSpec> named_bindings = 3;
+  repeated GqlBindingSpec positional_bindings = 4;
+}
+
+// Mirror of the aggregation operator variants in
+// google.datastore.v1.AggregationQuery.Aggregation (count, sum, avg).
+enum AggregationOp {
+  AGGREGATION_OP_UNSPECIFIED = 0;
+  AGGREGATION_OP_COUNT = 1;
+  AGGREGATION_OP_SUM = 2;
+  AGGREGATION_OP_AVG = 3;
+}
+
+// Mirror of google.datastore.v1.AggregationQuery.Aggregation passed in
+// RunAggregationQueryHarnessRequest and TxRunAggregationQueryStep.
+message AggregationSpec {
+  AggregationOp op = 1;
+  string alias = 2;
+  string property = 3;
+  optional int64 up_to = 4;
+}
+
+// Mirror of google.datastore.v1.QueryResultBatch.MoreResultsType exposed on
+// RunQueryHarnessResponse to verify iterator termination states.
+enum MoreResultsTypeSpec {
+  MORE_RESULTS_TYPE_UNSPECIFIED = 0;
+  MORE_RESULTS_TYPE_NOT_FINISHED = 1;
+  MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_LIMIT = 2;
+  MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_CURSOR = 3;
+  MORE_RESULTS_TYPE_NO_MORE_RESULTS = 4;
+}
+
+// Mirror of google.datastore.v1.ExplainOptions passed in query and aggregation
+// requests to enable query planning or full execution statistics.
+message ExplainOptionsSpec {
+  bool analyze = 1;
+}
+
+// Mirror of google.datastore.v1.PlanSummary returned inside ExplainMetricsView
+// containing index definitions reported by the planner.
+message PlanSummaryView {
+  repeated google.protobuf.Struct indexes_used = 1;
+}
+
+// Mirror of google.datastore.v1.ExecutionStats returned inside
+// ExplainMetricsView when a query runs with analyze = true.
+message ExecutionStatsView {
+  int64 results_returned = 1;
+  google.protobuf.Duration execution_duration = 2;
+  int64 read_operations = 3;
+  google.protobuf.Struct debug_stats = 4;
+}
+
+// Mirror of google.datastore.v1.ExplainMetrics surfaced on
+// RunQueryHarnessResponse and RunAggregationQueryHarnessResponse.
+message ExplainMetricsView {
+  PlanSummaryView plan_summary = 1;
+  ExecutionStatsView execution_stats = 2;
+}
+
+// Client-level retry and continuation overrides passed in CreateClientRequest
+// or RunInTransactionHarnessRequest for deterministic retry/exhaustion tests.
+message ClientPolicySpec {
+  // Caps per-RPC transport retries when > 0 (1 = no per-RPC retries).
+  optional int32 max_rpc_attempts = 1;
+  // Caps deferred Lookup continuation rounds when > 0.
+  optional int32 max_deferred_rounds = 2;
+  // Optional fast initial backoff for deterministic retry tests.
+  google.protobuf.Duration initial_backoff = 3;
+}
+
+// Request to CreateClient configuring project, database, default namespace,
+// simulated server endpoint, wire transport, and optional retry policy.
+message CreateClientRequest {
+  string project_id = 1;
+  string database_id = 2;
+  string namespace_id = 3;
+  // Endpoint of the simulated server in host:port form.
+  string endpoint = 4;
+  Transport transport = 5;
+  ClientPolicySpec policy = 6;
+}
+
+// Response from CreateClient containing the allocated client handle or an error
+// if client creation or transport/policy configuration is unsupported.
+message CreateClientResponse {
+  string client_id = 1;
+  ClientError error = 2;
+}
+
+// Request to CloseClient identifying the client handle to shut down and remove.
+message CloseClientRequest {
+  string client_id = 1;
+}
+
+// Empty acknowledgment returned by CloseClient.
+message CloseClientResponse {}
+
+// Request to AllocateIds with incomplete template keys and optional namespace
+// or request_options.
+message AllocateIdsHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  repeated KeySpec incomplete_keys = 3;
+  RequestOptionsSpec request_options = 4;
+}
+
+// Response from AllocateIds returning complete allocated keys in caller order,
+// or error on validation or RPC failure.
+message AllocateIdsHarnessResponse {
+  repeated KeySpec allocated_keys = 1;
+  ClientError error = 2;
+}
+
+// Request to ReserveIds specifying either an explicit list of keys or a
+// sequential range starting at sequential_start_key.
+message ReserveIdsHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  repeated KeySpec keys = 3;
+  // When sequential_count > 0, invoke the client library's sequential ID reservation helper.
+  KeySpec sequential_start_key = 4;
+  int64 sequential_count = 5;
+  RequestOptionsSpec request_options = 6;
+}
+
+// Response from ReserveIds containing error if the reservation failed or if
+// sequential reservation is not implemented.
+message ReserveIdsHarnessResponse {
+  ClientError error = 1;
+}
+
+// Request to Get performing a single-key point read on client_id.
+message GetHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  KeySpec key = 3;
+  ReadSpec read_spec = 4;
+  PropertyMaskSpec property_mask = 5;
+  RequestOptionsSpec request_options = 6;
+  // When true, call the full-fidelity single-key read API rather than a lossy convenience wrapper.
+  bool full_fidelity = 7;
+}
+
+// Response from Get returning the FoundEntity result (misses have found = false),
+// optional snapshot read_time, or error.
+message GetHarnessResponse {
+  FoundEntity result = 1;
+  google.protobuf.Timestamp read_time = 2;
+  ClientError error = 3;
+}
+
+// Request to GetMulti performing a batch point read across multiple keys on
+// client_id.
+message GetMultiHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  repeated KeySpec keys = 3;
+  ReadSpec read_spec = 4;
+  PropertyMaskSpec property_mask = 5;
+  RequestOptionsSpec request_options = 6;
+}
+
+// Response from GetMulti returning results aligned 1:1 with requested keys,
+// optional snapshot read_time, or error.
+message GetMultiHarnessResponse {
+  repeated FoundEntity results = 1;
+  google.protobuf.Timestamp read_time = 2;
+  ClientError error = 3;
+}
+
+// Request to Put upserting entity (or inserting if key is incomplete) with
+// optional property transforms and request_options.
+message PutHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  EntitySpec entity = 3;
+  repeated PropertyTransformSpec transforms = 4;
+  RequestOptionsSpec request_options = 5;
+}
+
+// Response from Put returning the final committed key, optional write_result
+// metadata, or error.
+message PutHarnessResponse {
+  KeySpec key = 1;
+  WriteResultSpec write_result = 2;
+  ClientError error = 3;
+}
+
+// Request to Insert creating entity (must not already exist) on client_id.
+message InsertHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  EntitySpec entity = 3;
+  RequestOptionsSpec request_options = 4;
+}
+
+// Response from Insert returning the final committed key, optional write_result
+// metadata, or error (for example ALREADY_EXISTS).
+message InsertHarnessResponse {
+  KeySpec key = 1;
+  WriteResultSpec write_result = 2;
+  ClientError error = 3;
+}
+
+// Request to Update replacing an existing entity on client_id.
+message UpdateHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  EntitySpec entity = 3;
+  RequestOptionsSpec request_options = 4;
+}
+
+// Response from Update returning optional write_result metadata or error (for
+// example NOT_FOUND or client key validation failure).
+message UpdateHarnessResponse {
+  WriteResultSpec write_result = 1;
+  ClientError error = 2;
+}
+
+// Request to Delete deleting one or more keys on client_id.
+message DeleteHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  repeated KeySpec keys = 3;
+  // When true (or when len(keys) > 1), invoke batch DeleteMulti if distinct from Delete.
+  bool batch = 4;
+  RequestOptionsSpec request_options = 5;
+}
+
+// Response from Delete returning per-mutation write_results in caller order
+// when exposed, or error.
+message DeleteHarnessResponse {
+  repeated WriteResultSpec write_results = 1;
+  ClientError error = 2;
+}
+
+// Request to Mutate committing an ordered batch of heterogeneous MutationSpec
+// operations atomically outside a user transaction callback.
+message MutateHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  repeated MutationSpec mutations = 3;
+  RequestOptionsSpec request_options = 4;
+}
+
+// Response from Mutate returning per-mutation results, commit_time,
+// index_updates, or error.
+message MutateHarnessResponse {
+  repeated MutationResultSpec results = 1;
+  google.protobuf.Timestamp commit_time = 2;
+  int32 index_updates = 3;
+  ClientError error = 4;
+}
+
+// Request to RoundTripModify instructing the harness to read key, replace or
+// mutably touch the specified properties, and Upsert the entity back.
+message RoundTripModifyHarnessRequest {
+  string client_id = 1;
+  KeySpec key = 2;
+  // Properties to replace with new values before writing back via Upsert.
+  map<string, ValueSpec> replace_properties = 3;
+  // Properties to touch mutably (if language supports mutable access) without replacing their value.
+  repeated string touch_properties = 4;
+}
+
+// Response from RoundTripModify containing the entity decoded on initial read
+// (before modification) or error if read/decode/upsert failed.
+message RoundTripModifyHarnessResponse {
+  EntitySpec read_entity = 1;
+  ClientError error = 2;
+}
+
+// Request to RunQuery executing a structured or GQL query and driving client
+// iterator options under test.
+message RunQueryHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  oneof query_spec {
+    StructuredQuerySpec structured_query = 3;
+    GqlQuerySpec gql_query = 4;
+  }
+  ReadSpec read_spec = 5;
+  PropertyMaskSpec property_mask = 6;
+  ExplainOptionsSpec explain_options = 7;
+  RequestOptionsSpec request_options = 8;
+  // If > 0, stop iterating after N entities and capture the iterator's cursor.
+  int32 stop_after_items = 9;
+  // If true, inspect explain_metrics before iterator exhaustion and return any error.
+  bool check_explain_before_done = 10;
+  // If true, pass decoded result entities back through Put on the same client.
+  bool round_trip_upsert_results = 11;
+  // If true, call Next() once more after observing a terminal iterator error to verify
+  // the iterator does not report normal completion afterwards.
+  bool check_after_terminal_error = 12;
+}
+
+// Response from RunQuery capturing yielded keys/entities, per-entity metadata,
+// iterator end cursor, more_results state, read_time, explain_metrics, and errors.
+message RunQueryHarnessResponse {
+  repeated KeySpec keys = 1;
+  repeated EntitySpec entities = 2;
+  repeated EntityMetadata entity_metadata = 3;
+  bytes cursor = 4;
+  MoreResultsTypeSpec more_results = 5;
+  google.protobuf.Timestamp read_time = 6;
+  ExplainMetricsView explain_metrics = 7;
+  ClientError error = 8;
+  // Result of the extra Next() call when check_after_terminal_error is true.
+  ClientError after_terminal_error = 9;
+}
+
+// Request to RunAggregationQuery executing a COUNT/SUM/AVG aggregation over a
+// structured or GQL base query on client_id.
+message RunAggregationQueryHarnessRequest {
+  string client_id = 1;
+  string namespace_id = 2;
+  oneof base_query {
+    StructuredQuerySpec structured_query = 3;
+    GqlQuerySpec gql_query = 4;
+  }
+  repeated AggregationSpec aggregations = 5;
+  ReadSpec read_spec = 6;
+  ExplainOptionsSpec explain_options = 7;
+  RequestOptionsSpec request_options = 8;
+}
+
+// One row of aggregate property values decoded from an AggregationResult in
+// RunAggregationQueryHarnessResponse.rows.
+message AggregationResultRow {
+  map<string, ValueSpec> properties = 1;
+}
+
+// Response from RunAggregationQuery returning all decoded aggregation rows
+// (plus single-row convenience results), read_time, explain_metrics, or error.
+message RunAggregationQueryHarnessResponse {
+  // Convenience single-row map (populated when rows has 1 entry).
+  map<string, ValueSpec> results = 1;
+  // Full ordered rows from AggregationResultBatch.aggregation_results.
+  repeated AggregationResultRow rows = 2;
+  google.protobuf.Timestamp read_time = 3;
+  ExplainMetricsView explain_metrics = 4;
+  ClientError error = 5;
+}
+
+// Declarative transaction step that performs a single-key Get inside the
+// active transaction and records its FoundEntity result.
+message TxGetStep {
+  KeySpec key = 1;
+  PropertyMaskSpec property_mask = 2;
+  string namespace_id = 3;
+}
+
+// Declarative transaction step that performs a batch GetMulti inside the
+// active transaction and records its GetMultiHarnessResponse.
+message TxGetMultiStep {
+  repeated KeySpec keys = 1;
+  PropertyMaskSpec property_mask = 2;
+  string namespace_id = 3;
+}
+
+// Declarative transaction step that runs a structured or GQL query inside the
+// active transaction and records its RunQueryHarnessResponse.
+message TxRunQueryStep {
+  oneof query_spec {
+    StructuredQuerySpec structured_query = 1;
+    GqlQuerySpec gql_query = 2;
+  }
+  string namespace_id = 3;
+  PropertyMaskSpec property_mask = 4;
+  ExplainOptionsSpec explain_options = 5;
+  int32 stop_after_items = 6;
+}
+
+// Declarative transaction step that runs an aggregation query inside the active
+// transaction and records its RunAggregationQueryHarnessResponse.
+message TxRunAggregationQueryStep {
+  oneof base_query {
+    StructuredQuerySpec structured_query = 1;
+    GqlQuerySpec gql_query = 2;
+  }
+  string namespace_id = 3;
+  repeated AggregationSpec aggregations = 4;
+  ExplainOptionsSpec explain_options = 5;
+}
+
+// Declarative transaction step that buffers mutations inside the active
+// transaction and tracks pending keys/tokens for post-commit resolution.
+message TxMutateStep {
+  repeated MutationSpec mutations = 1;
+  // Optional IDs paired index-for-index with mutations to expose resolved
+  // MutationResultSpec and keys after Commit.
+  repeated string pending_token_ids = 2;
+  // When true, use transaction Put/Insert/Update/Delete helpers instead of Mutate where applicable.
+  bool use_convenience_methods = 3;
+  // When true, capture the pending token on attempt 1 and try resolving it against
+  // the winning CommitResult if the transaction retries.
+  bool capture_stale_attempt_token = 4;
+}
+
+// Declarative transaction step that launches concurrent single-key Get calls
+// for all keys inside the active transaction to verify lazy begin serialization.
+message TxParallelReadsStep {
+  repeated KeySpec keys = 1;
+}
+
+// Declarative transaction step that causes the transaction callback to fail
+// (with either a constructed retryable Datastore error or an application error).
+message TxFailStep {
+  string message = 1;
+  // When true, return a retryable Datastore error (e.g., from a prior failed read
+  // or constructed Aborted error) instead of an application error.
+  bool retryable_datastore_error = 2;
+}
+
+// Tagged union of one declarative operation executed in sequence inside a
+// RunInTransactionHarnessRequest callback attempt.
+message TransactionStep {
+  oneof step {
+    TxGetStep get = 1;
+    TxGetMultiStep get_multi = 2;
+    TxRunQueryStep run_query = 3;
+    TxRunAggregationQueryStep run_aggregation_query = 4;
+    TxMutateStep mutate = 5;
+    TxParallelReadsStep parallel_reads = 6;
+    TxFailStep fail_callback = 7;
+  }
+}
+
+// Collected FoundEntity outcomes aligned 1:1 with the keys requested in a
+// TxParallelReadsStep.
+message TxParallelReadsResult {
+  repeated FoundEntity results = 1;
+}
+
+// Output captured for one non-mutating TransactionStep executed inside the final
+// (or failing) transaction attempt.
+message TransactionStepResult {
+  oneof result {
+    FoundEntity get_result = 1;
+    GetMultiHarnessResponse get_multi_result = 2;
+    RunQueryHarnessResponse run_query_result = 3;
+    RunAggregationQueryHarnessResponse run_aggregation_query_result = 4;
+    TxParallelReadsResult parallel_reads_result = 5;
+  }
+}
+
+// Request to RunInTransaction specifying transaction options (read_only,
+// read_time, max_attempts, begin_later), optional policy overrides, and the
+// declarative steps executed on each callback attempt.
+message RunInTransactionHarnessRequest {
+  string client_id = 1;
+  bool read_only = 2;
+  google.protobuf.Timestamp read_time = 3;
+  int32 max_attempts = 4;
+  bool begin_later = 5;
+  repeated TransactionStep steps = 6;
+  // Optional client-level policy overrides for retry-layering tests.
+  ClientPolicySpec policy = 7;
+}
+
+// Response from RunInTransaction summarizing attempt count, step outputs,
+// commit metadata, resolved pending tokens/results, stale-token error, and error.
+message RunInTransactionHarnessResponse {
+  int32 callback_attempts = 1;
+  repeated TransactionStepResult step_results = 2;
+  google.protobuf.Timestamp commit_time = 3;
+  int32 index_updates = 4;
+  map<string, KeySpec> resolved_pending_keys = 5;
+  map<string, MutationResultSpec> resolved_mutation_results = 6;
+  ClientError stale_token_error = 7;
+  ClientError error = 8;
+}
