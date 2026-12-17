@@ -25,11 +25,24 @@ We are building a language-agnostic conformance test driver (`cmd/datastore-conf
 To run the suite, the test driver starts a local simulated Datastore server that accepts both gRPC and HTTP/JSON traffic. The driver then launches or connects to a thin language-specific harness over gRPC. For each test scenario, the driver scripts wire expectations on the simulated server, sends a plain request to the harness, waits for the client library to talk to the simulated server, and verifies both the wire traffic and the returned result. When the run finishes, the driver prints a summary report or emits JSON for continuous integration.
 
 ```mermaid
-flowchart LR
-    Driver["Test Driver (Go CLI)"] -->|"1. Script expectations"| Sim["Simulated Datastore Server (gRPC + REST)"]
-    Driver -->|"2. Run scenario (gRPC)"| Harness["Language Harness"]
-    Harness -->|"3. Call public API"| Client["Datastore Client Library"]
-    Client -->|"4. Wire RPCs (gRPC / REST)"| Sim
+sequenceDiagram
+    box Test Driver Process (Go CLI)
+        participant Driver as Scenario Runner
+        participant Sim as Simulated Server (gRPC + REST)
+    end
+    box Language Harness Process
+        participant Harness as Language Harness
+        participant Client as Datastore Client Library
+    end
+
+    Driver->>Sim: 1. Queue expectations (in-process)
+    Driver->>Harness: 2. Run scenario (gRPC)
+    Harness->>Client: 3. Call public API
+    Client->>Sim: 4. Wire RPCs (gRPC / REST)
+    Sim-->>Client: 5. Validate live & return scripted response/error
+    Client-->>Harness: 6. Return result or error
+    Harness-->>Driver: 7. Return harness response
+    Driver->>Sim: 8. Verify all expectations met (in-process)
 ```
 
 ## Background
@@ -60,11 +73,19 @@ We keep all Datastore conformance artifacts under two paths: `cmd/datastore-conf
 
 This layout avoids coupling Datastore conformance into GAPIC Showcase's legacy `schema/google/showcase/` tree or its code-generation script. The CLI compiles with standard Go cross-compilation flags (`GOOS` and `GOARCH`) so Spotter's release workflow can publish prebuilt binaries for Linux, macOS, and Windows alongside `gapic-showcase`.
 
+### Harness Versioning and Proto Distribution
+
+To keep language harnesses and the central test driver in lockstep without drift across Spotter releases, Spotter's release workflow publishes `harness.proto` alongside the cross-compiled `datastore-conformance` CLI archives. Each language repository pins both the `datastore-conformance` binary and `harness.proto` to the same Spotter release tag or commit SHA. Upgrading the conformance suite is a single version bump that updates the binary pin, syncs `harness.proto`, and regenerates the language harness stubs.
+
+Because `harness.proto` lives at a self-contained path inside Spotter, repositories that already pin Spotter as a proto source (for example, `google-cloud-rust` via `sources.showcase` in `librarian.yaml`) can alternatively generate test-only harness bindings directly from their pinned Spotter source without checking in a copied `.proto` file, provided the runner binary pin matches the same release or SHA.
+
+Across releases, `harness.proto` evolves strictly additively (new fields, enum values, and RPCs without renumbering or breaking existing messages). If a newer driver calls an RPC that an older harness has not implemented yet, the driver treats gRPC `UNIMPLEMENTED` the same as `FEATURE_NOT_IMPLEMENTED` so harnesses degrade gracefully until regenerated.
+
 ### Standalone Harness Protocol
 
-Client libraries in languages such as Rust, Swift, or Dart often speak HTTP/JSON exclusively to avoid taking a protobuf runtime dependency. If our harness contract imported `google.datastore.v1` or `schema/googleapis`, every language repository would need the `googleapis` proto tree and full Datastore protobuf bindings just to run conformance tests.
+We use gRPC and protobuf for the test-only driver-to-harness boundary (`DatastoreHarness`) to get typed cross-language codegen, binary-safe fields for cursors, blobs, and transaction IDs, and standard server readiness checks without introducing a protobuf runtime dependency into production client libraries.
 
-Instead, `harness.proto` (`google.cloud.conformance.datastore.v1`, service `DatastoreHarness`) imports only three standard protobuf well-known types: `Duration`, `Struct`, and `Timestamp`. Any language can compile this single `.proto` file with a plain `protoc` installation or drop it straight into a test-only target. Meanwhile, the Go test driver imports `google.datastore.v1` internally so the simulated server speaks the real wire protocol.
+Because HTTP/JSON-only client libraries (such as Rust, Swift, or Dart) do not use Datastore protobuf bindings, their repositories do not already maintain the large `googleapis` proto tree or `google.datastore.v1` codegen. Rather than forcing every language repository to pull in those transitive proto dependencies just to run conformance tests, `harness.proto` (`google.cloud.conformance.datastore.v1`, service `DatastoreHarness`) stays self-contained and imports only three standard protobuf well-known types: `Duration`, `Struct`, and `Timestamp`. Any language can compile this single `.proto` file with a plain `protoc` installation inside a test-only target. Meanwhile, the Go test driver imports `google.datastore.v1` internally so the simulated server speaks the real wire protocol.
 
 Every RPC on `DatastoreHarness` is unary. Operations that involve callbacks or streaming iteration in idiomatic client code, such as `RunInTransaction` or `RunQuery`, are encoded declaratively in the request:
 
@@ -73,20 +94,20 @@ Every RPC on `DatastoreHarness` is unary. Operations that involve callbacks or s
 
 To compare errors consistently across Rust `Result`, Swift `throws`, C++ `StatusOr`, and Go `error` values, every harness response carries an optional `ClientError` message. `ClientError` maps native failures into explicit categories: service errors (with RPC code, HTTP status, and optional `ErrorInfo`), local request validation errors, invalid client or iterator state errors, application callback errors, timeouts, decoding errors, outer-loop exhaustion errors, and `FEATURE_NOT_IMPLEMENTED`. Point-read misses normalize to a structured `found = false` result rather than an error.
 
-When a harness returns `FEATURE_NOT_IMPLEMENTED` for an optional capability or unsupported transport, the driver skips that scenario by default. Passing `--strict` turns any `FEATURE_NOT_IMPLEMENTED` response into a failure so teams can enforce 100% compliance before shipping a new library.
+When a harness returns `FEATURE_NOT_IMPLEMENTED` (or gRPC `UNIMPLEMENTED` for an RPC added in a newer `harness.proto` version) for an optional capability or unsupported transport, the driver skips that scenario by default. Passing `--strict` turns any `FEATURE_NOT_IMPLEMENTED` or `UNIMPLEMENTED` response into a failure so teams can enforce 100% compliance before shipping a new library.
 
 ### Dual-Transport Simulated Server
 
-The simulated Datastore server runs inside the test driver on a single ephemeral localhost TCP port. A connection multiplexer routes HTTP/2 traffic to an in-process gRPC server and HTTP/1.1 traffic to an HTTP/JSON handler, both implementing all eight `google.datastore.v1.Datastore` data-plane RPCs.
+Each active scenario starts a fresh, isolated simulated Datastore server binding two dedicated ephemeral localhost TCP listeners: a native gRPC (HTTP/2) listener for `TRANSPORT_GRPC` and an HTTP/JSON listener accepting both HTTP/1.1 and unencrypted HTTP/2 (`h2c`) for `TRANSPORT_HTTP_JSON`. Both listeners implement all eight `google.datastore.v1.Datastore` data-plane RPCs and dispatch into the scenario's expectation queue, with `CreateClientRequest.endpoint` set to the active transport's listener address. Using separate per-scenario listeners allows REST clients to speak HTTP/1.1, HTTP/2, or probe HTTP/2 before falling back without colliding with gRPC, catches accidental transport misrouting, and ensures a timed-out scenario's late background cleanup RPCs hit a closed socket rather than bleeding into the next scenario's expectation queue.
 
 On the HTTP/JSON path, the server decodes `POST /v1/projects/{project_id}:{verb}` requests, extracts the project ID from the URL path when omitted from the JSON body, and unmarshals payloads with `DiscardUnknown` disabled so misspelled or malformed fields fail fast. Responses use camelCase proto JSON formatting and surface canonical error statuses with `google.rpc.ErrorInfo` details.
 
 Before running a scenario, the driver queues an ordered list of expectations on the simulated server. Each expectation names the expected RPC method, an optional validation callback (inspecting headers and decoded wire protos), and either a canned response, an error, or a dynamic handler. If the client sends an unexpected RPC, calls methods out of order, or leaves queued expectations unconsumed when the scenario ends, the scenario fails.
 
-Real client libraries sometimes differ in harmless ways on the wire. We handle two valid variations explicitly in the simulated server:
+Real client libraries sometimes differ in valid, specification-permitted ways on the wire. The simulated server accommodates those variations through two general mechanisms:
 
-- **Implicit rollback after abort:** Some libraries send a best-effort `Rollback` RPC after `Commit` fails with `ABORTED` before starting the next transaction attempt. When the next scripted expectation is not `Rollback`, the simulated server absorbs that cleanup call without consuming the retry expectation.
-- **Alternative valid sequences:** For write-only transactions, a library may either call `BeginTransaction` followed by `Commit` or use a single `Commit` with `single_use_transaction`. Similarly, `google-cloud-resource-prefix` may carry either `projects/{project_id}` or `projects/{project_id}/databases/{database_id}` for named databases. Expectation matchers accept any sequence permitted by the client library specification.
+- **Server-wide handling** for cross-cutting cleanup behavior allowed in any scenario, such as absorbing an optional best-effort `Rollback` RPC after `Commit` fails with `ABORTED` when the next scripted expectation is not `Rollback`.
+- **Per-scenario matchers** for operation-specific alternatives allowed by the specification, such as write-only transactions calling `BeginTransaction` + `Commit` vs. `Commit` with `single_use_transaction`, or `google-cloud-resource-prefix` carrying either `projects/{project_id}` or `projects/{project_id}/databases/{database_id}` for named databases. Expectation matchers accept any sequence permitted by the client library specification.
 
 ### Modeling Modern Datastore Semantics
 
@@ -103,14 +124,16 @@ The `datastore-conformance` CLI runs every selected scenario across every reques
 
 When launching a subprocess, the driver allocates a free localhost port, appends `--port <N>` (or substitutes `{port}` in the command string), isolates the child process group, and polls until the gRPC server is ready. After the run completes, or when interrupted, the driver sends a graceful interrupt and falls back to a forced kill if the child does not exit within three seconds.
 
-Scenarios support `--run` and `--skip` regular-expression filters, `--timeout` per scenario, `--strict` enforcement, and `--json` output for CI dashboards. Full flag definitions and report schemas appear in [SPEC.md](SPEC.md).
+Scenarios support `--run` and `--skip` regular-expression filters, `--timeout` per scenario, `--strict` enforcement, `--verbose` for inspecting observed wire RPCs and failure diagnostics, and `--json` output for CI dashboards. Full flag definitions and report schemas appear in [SPEC.md](SPEC.md).
+
+We keep `--skip` intentionally simple in v1 rather than encoding policy in the runner to distinguish permanent language-idiom divergences from temporary bugs. Individual language repositories own how they track skipped bugs (for example via linked issues or native unit tests), while the scenario catalog keeps checks granular—such as separating multi-batch transient query recovery from post-terminal-error `Next()` checks—so skipping one language-idiom divergence does not suppress unrelated coverage.
 
 ### Two-Tier Self-Testing Strategy
 
 Because the conformance driver itself lives in a Go repository without Rust, Swift, or C++ toolchains installed in CI, we test the driver at two levels:
 
 1. **Synthetic reference test:** An in-package reference harness implements the full `DatastoreHarness` contract and passes 100% of registered scenarios across both gRPC and HTTP/JSON under `--strict`. This guarantees every scenario, simulated server path, and protobuf field works end to end.
-2. **Live Go library self-test:** A thin harness under `conformance/datastore/goharness` wraps `cloud.google.com/go/datastore` and runs inside `go test`. One test runs all scenarios while skipping a small, explicit list of known Go library divergences (such as missing `EntityMetadata` or buffered write validation in read-only transactions). A second regression test runs only those known divergences and asserts that each one fails, proving the suite detects real specification violations.
+2. **Live Go library self-test:** A thin harness under `conformance/datastore/goharness` wraps `cloud.google.com/go/datastore` and runs inside `go test`. One test runs all scenarios while skipping a small, explicit list of known Go library divergences (such as missing `EntityMetadata` or buffered write validation in read-only transactions). A second regression test runs only those known divergences and asserts that each one fails, proving the suite detects real specification violations. Note that because `cloud.google.com/go/datastore` is gRPC-only, the HTTP/JSON path on the simulated server is initially validated only by the synthetic reference harness (and unit tests) until a real REST client runs against it.
 
 ## Worked Examples
 
@@ -140,7 +163,7 @@ steps: [
 ]
 ```
 
-The driver scripts `Lookup(new_transaction)` -> `Commit(ABORTED)` -> `Lookup(previous_transaction = tx1)` -> `Commit(OK)` on the simulated server, then checks that `callback_attempts == 2` and `resolved_mutation_results["pk1"]` matches the committed version. Running the CLI prints one line per scenario and transport:
+The driver scripts `Lookup(new_transaction)` -> `Commit(ABORTED)` -> `Lookup(new_transaction{previous_transaction = tx1})` -> `Commit(OK)` on the simulated server, then checks that `callback_attempts == 2` and `resolved_mutation_results["pk1"]` matches the committed version. Running the CLI prints one line per scenario and transport:
 
 ```text
 [PASS] [grpc] HeaderDefaultDatabase                        (4ms)
@@ -157,3 +180,7 @@ Summary: 2 passed, 1 failed, 1 skipped (total 4)
 - **Testing against the Cloud Datastore Emulator:** The official emulator checks integration with real storage semantics, but it cannot deterministically return `deferred` keys, split a 3-entity query across two `NOT_FINISHED` batches, or inject `ABORTED` on batch 2 of a streaming query. We still expect language repositories to run emulator tests separately; this conformance suite covers the deterministic protocol layer.
 - **Importing `google.datastore.v1` in the harness proto:** Reusing existing Datastore proto messages inside `harness.proto` would avoid writing mirror types, but it would force HTTP/JSON-only client libraries to compile and link `google.datastore.v1` and `googleapis` dependencies into their test targets. Keeping `harness.proto` self-contained with only well-known types keeps adoption cheap in every language.
 - **Bidirectional streaming for transaction callbacks:** Streaming callback steps back and forth between the driver and harness would mirror user code closely, but implementing async bidirectional gRPC state machines in every language harness is fragile and verbose. Declarative `TransactionStep` lists keep every language harness simple and unary while still testing parallel reads, callback failures, and retry resets.
+- **Uncoordinated manual copying of `harness.proto`:** Copying `harness.proto` once into each language repository without pinning it to a Spotter release/SHA makes initial adoption trivial, but invites silent schema drift across Spotter releases. Publishing `harness.proto` with each release and pinning both the runner binary and proto schema to the same release/SHA keeps every language harness synchronized without heavyweight tooling.
+- **Requiring Spotter as a Librarian proto source across all languages:** Repositories such as `google-cloud-rust` already pin `googleapis/gapic-showcase` by commit and SHA-256 in `librarian.yaml` and generate test-only bindings (such as `bigquery/grpc-mock`) directly from the upstream `.proto` source using `protoc`/generator templates. Standardizing on this eliminates copied `.proto` files altogether, but requires generalizing harness proto codegen to Swift, C++, and existing SDK repositories first. We defer making it the cross-language requirement while keeping `harness.proto` at a standalone path so Librarian-managed repositories can adopt it immediately.
+- **Single-port `cmux` multiplexing (HTTP/1.1-only REST):** Multiplexing gRPC (HTTP/2) and REST (HTTP/1.1) on one port via `cmux` saves one localhost listener, but breaks HTTP/JSON client libraries that speak unencrypted HTTP/2 (`h2c`) or probe HTTP/2 before falling back to HTTP/1.1. Dedicated per-transport localhost listeners (with HTTP/1.1 + `h2c` on the HTTP/JSON listener) avoid that conflict and catch accidental transport misrouting.
+- **Adding an `--xfail` flag alongside `--skip`:** Providing a dedicated `--xfail <regex>` mode (running scenarios expected to fail for known bugs, passing on failure as `XFAIL`, and failing with `XPASS` once fixed) would separate tracked bugs from intentional divergences in CLI reports. We keep v1 CLI flags minimal and leave bug-vs-divergence policy tracking to each language repository.

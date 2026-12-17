@@ -76,24 +76,24 @@ conformance/datastore/
 1. `conformance/datastore/proto/google/cloud/conformance/datastore/v1/harness.proto` MUST import **only** standard `protoc` well-known types (`google/protobuf/duration.proto`, `google/protobuf/struct.proto`, `google/protobuf/timestamp.proto`).
 2. `harness.proto` MUST NOT import `google/datastore/v1/*.proto`, `google/api/*.proto`, `google/rpc/*.proto`, or any file from the `schema/googleapis` submodule.
 3. The protobuf package MUST be `google.cloud.conformance.datastore.v1`.
-4. Language repositories MAY copy `harness.proto` into a test-only directory and compile it with a standard `protoc` binary without checking out `googleapis`.
+4. Language repositories MUST pin the `datastore-conformance` CLI binary and `harness.proto` to the same Spotter release tag or commit SHA—either syncing `harness.proto` from the pinned Spotter release asset or repository path and regenerating test bindings on updates, or generating test bindings directly from a pinned Spotter proto source (such as `librarian.yaml`) without checking in a copied `.proto` file.
 
 ### 2.3 Code Generation & Release Assets
 
 1. Go bindings under `conformance/datastore/v1/harnesspb/` MUST be generated with `--proto_path=conformance/datastore/proto` using the pinned `protoc`, `protoc-gen-go`, and `protoc-gen-go-grpc` versions configured in `.github/workflows/ci.yaml`:
    ```sh
    protoc \
-     --experimental_allow_proto3_optional \
      --proto_path=conformance/datastore/proto \
-     --go_out=conformance/datastore/v1/harnesspb \
-     --go_opt=paths=source_relative \
-     --go-grpc_out=conformance/datastore/v1/harnesspb \
-     --go-grpc_opt=paths=source_relative,require_unimplemented_servers=false \
+     --go_out=. \
+     --go_opt=module=github.com/googleapis/gapic-showcase \
+     --go-grpc_out=. \
+     --go-grpc_opt=module=github.com/googleapis/gapic-showcase,require_unimplemented_servers=false \
      conformance/datastore/proto/google/cloud/conformance/datastore/v1/harness.proto
    ```
    *(Implementers MAY alternatively generate into a temp directory and copy into `conformance/datastore/v1/harnesspb/` to match `go_package`, provided the committed files match `protoc` output byte-for-byte.)*
 2. CI presubmit checks MUST verify that committed files under `conformance/datastore/v1/harnesspb/` match freshly regenerated output.
 3. `cmd/datastore-conformance` MUST cross-compile using standard Go environment variables (`GOOS`, `GOARCH`, `CGO_ENABLED=0 go build`) without external cross-compilation wrappers.
+4. Spotter's release workflow MUST publish `harness.proto` as a release asset alongside the cross-compiled `datastore-conformance` binary archives so language repositories can fetch matching runner binaries and schema from the same release tag.
 
 ---
 
@@ -112,6 +112,7 @@ The CLI binary `datastore-conformance` MUST provide the following flags:
 | `--skip` | `string` | `""` | Regular expression matching scenario names to exclude (marked `SKIP`). |
 | `--strict` | `bool` | `false` | Treat `ERROR_KIND_FEATURE_NOT_IMPLEMENTED` responses as `FAIL` instead of `SKIP`. |
 | `--timeout` | `duration` | `30s` | Per-scenario execution timeout. |
+| `--verbose` | `bool` | `false` | Emit per-scenario observed wire RPC traces (method, transport, headers, validation failures) and captured harness stderr on failure. |
 | `--json` | `bool` | `false` | Emit structured JSON report instead of human-readable text. |
 
 ### 3.2 Input Validation Rules
@@ -136,21 +137,22 @@ When `--harness-cmd` is provided, the driver MUST:
 
 ### 3.4 Execution Loop
 
-1. Start the dual-transport simulated server once for the suite run.
-2. Iterate in deterministic order over `cfg.Transports`, and for each transport over `AllScenarios()`.
-3. Skip scenarios not matching `--run` (omitted from report) and scenarios matching `--skip` (recorded as `SKIP` with reason `"matched --skip filter"`).
-4. Before each active scenario, call `SimServer.Reset()`.
-5. Run the scenario with a per-scenario context bounded by `--timeout`.
-6. If the scenario function returns `nil`, call `SimServer.VerifyAllExpectationsMet()`. Any unconsumed expectation, unexpected RPC, or validation error MUST fail the scenario.
-7. Outcome classification:
+1. Iterate in deterministic order over `cfg.Transports`, and for each transport over `AllScenarios()`.
+2. Skip scenarios not matching `--run` (omitted from report) and scenarios matching `--skip` (recorded as `SKIP` with reason `"matched --skip filter"`).
+3. For each active scenario:
+   - Start a fresh `SimServer` instance on dedicated ephemeral localhost ports (closing any previous server so late background cleanup RPCs from a timed-out scenario hit a closed socket and cannot contaminate the next scenario's expectation queue).
+   - Run the scenario with a per-scenario context bounded by `--timeout`, passing the active transport's listener address in `CreateClientRequest.endpoint`.
+   - Always close the scenario's `SimServer` before moving to the next scenario.
+4. If the scenario function returns `nil`, call `SimServer.VerifyAllExpectationsMet()`. Any unconsumed expectation, unexpected RPC, or validation error MUST fail the scenario.
+5. Outcome classification:
    - `scErr == nil` -> `PASS`.
-   - `errors.Is(scErr, ErrScenarioSkipped)` and `--strict` is `false` -> `SKIP`.
-   - Otherwise -> `FAIL` (including `ErrScenarioSkipped` when `--strict` is `true`).
+   - `errors.Is(scErr, ErrScenarioSkipped)` (including `ERROR_KIND_FEATURE_NOT_IMPLEMENTED` or gRPC `codes.Unimplemented` returned by any `DatastoreHarness` RPC) and `--strict` is `false` -> `SKIP`.
+   - Otherwise -> `FAIL` (including `ErrScenarioSkipped` / `codes.Unimplemented` when `--strict` is `true`).
 
 ### 3.5 Exit Codes & Output Schema
 
 1. The CLI MUST exit `0` when `report.Failed == 0` and no runner/configuration error occurred, and MUST exit non-zero otherwise.
-2. In text mode (`--json=false`), the driver MUST write one line per outcome showing `[PASS|FAIL|SKIP]`, `[grpc|rest]`, scenario name, duration in milliseconds, and reason (when non-empty), followed by a summary line with passed, failed, skipped, and total counts.
+2. In text mode (`--json=false`), the driver MUST write one line per outcome showing `[PASS|FAIL|SKIP]`, `[grpc|rest]`, scenario name, duration in milliseconds, and reason (when non-empty), followed by a summary line with passed, failed, skipped, and total counts. When `--verbose=true`, text mode MUST also print observed wire RPC traces (and captured harness stderr for failed scenarios).
 3. In JSON mode (`--json=true`), the driver MUST emit one JSON object matching:
    ```json
    {
@@ -165,20 +167,25 @@ When `--harness-cmd` is provided, the driver MUST:
          "transport": "grpc",
          "status": "PASS",
          "duration_ms": 4,
-         "reason": ""
+         "reason": "",
+         "observed_rpcs": []
        }
      ]
    }
    ```
+   `observed_rpcs` MAY be omitted when `--verbose` is `false`.
 
 ---
 
 ## 4. Dual-Transport Simulated Backend Contract
 
-### 4.1 Listener & Multiplexing
+### 4.1 Listeners & Transport Dispatch
 
-1. The simulated server MUST listen on `127.0.0.1:0` and serve both gRPC (HTTP/2) and HTTP/JSON (HTTP/1.1) on the same host and port using connection multiplexing.
-2. Both transports MUST dispatch to the same expectation queue and implement all eight `google.datastore.v1.Datastore` RPCs:
+1. A per-scenario `SimServer` MUST bind two dedicated ephemeral localhost listeners on `127.0.0.1:0`:
+   - A native gRPC (HTTP/2) listener for `TRANSPORT_GRPC`.
+   - An HTTP/JSON listener accepting both HTTP/1.1 and unencrypted HTTP/2 (`h2c`) for `TRANSPORT_HTTP_JSON`.
+2. Each scenario passes the active transport's listener address in `CreateClientRequest.endpoint`.
+3. Both listeners MUST dispatch to the same per-scenario expectation queue and implement all eight `google.datastore.v1.Datastore` RPCs:
    - `Lookup`
    - `RunQuery`
    - `RunAggregationQuery`
@@ -1017,11 +1024,16 @@ message RunInTransactionHarnessResponse {
 
 Because RFC 8259 JSON does not distinguish `-0.0` from `0.0`, scenarios comparing `double_value` over `TRANSPORT_HTTP_JSON` MUST treat `-0.0` and `0.0` as equivalent, while scenarios running over `TRANSPORT_GRPC` MUST assert exact IEEE 754 bit equality (including `-0.0`, `NaN`, `+Inf`, and `-Inf`).
 
+### 5.4 Schema Evolution & Compatibility
+
+1. Changes to `harness.proto` MUST be backwards-compatible and strictly additive (new fields, enum values, and RPCs MUST NOT renumber or reuse tags or alter existing field semantics).
+2. Drivers MUST classify gRPC `codes.Unimplemented` returned by any `DatastoreHarness` RPC identically to `ERROR_KIND_FEATURE_NOT_IMPLEMENTED` so newer driver binaries degrade cleanly against older language harnesses.
+
 ---
 
 ## 6. Normative Scenario Catalog
 
-The driver MUST register all 92 scenarios below in deterministic category order. Each scenario runs against every enabled transport (`grpc`, `rest`). Unless noted otherwise, each scenario creates a fresh client via `CreateClient` and cleans it up via `CloseClient`.
+The driver MUST register all 93 scenarios below in deterministic category order. Each scenario runs against every enabled transport (`grpc`, `rest`). Unless noted otherwise, each scenario creates a fresh client via `CreateClient` and cleans it up via `CloseClient`.
 
 ### 6.1 `headers` (6 Scenarios)
 
@@ -1097,7 +1109,7 @@ The driver MUST register all 92 scenarios below in deterministic category order.
 | `MutationConflictResolutionServerValueAndFail` | §2.5, §7.3 | Sends `conflict_resolution_strategy = SERVER_VALUE` (verifying `conflict_detected = true` on `MutationResultSpec`) and `conflict_resolution_strategy = FAIL` (forwarding `FAILED_PRECONDITION` / `ABORTED` service error), plus `conflict_resolution_strategy` without precondition forwarded to service. |
 | `MutationNonFiniteIncrementAndServiceLimitsPassThrough` | §2.5, §7.4, §7.7 | Sends `Increment(NaN)` and oversized (>1,500 B) kind/key name without client-side rejection; verifies wire forwarding and service error propagation. |
 
-### 6.6 `queries` (24 Scenarios)
+### 6.6 `queries` (25 Scenarios)
 
 | Scenario | Spec Ref | Wire Expectations & Client Assertions |
 | :--- | :--- | :--- |
@@ -1124,7 +1136,8 @@ The driver MUST register all 92 scenarios below in deterministic category order.
 | `QueryExplainPlanOnlyAndAnalyze` | §11.1, §11.2 | Verifies plan-only (`analyze=false`, 0 entities, `PlanSummary` only), 2-batch `analyze=true` entity query (`PlanSummary` + `ExecutionStats`), and `analyze=true` aggregation query. |
 | `QueryExplainBeforeDoneClientStateError` | §11.2, §12.1 | Multi-batch `NOT_FINISHED` query where `explain_metrics` is inspected before iteration completes; MUST return `ERROR_KIND_CLIENT_STATE`. |
 | `QueryExplainMetricsPreExhaustion` | §11.2 | Single-batch `NO_MORE_RESULTS` query with unconsumed items where `explain_metrics` is inspected before exhausting the iterator; MUST return `ERROR_KIND_CLIENT_STATE`. |
-| `QueryMultiBatchTransientRecoveryAndTerminalError` | §2.8, §9.3, §12.1 | Batch 1 succeeds (`NOT_FINISHED`); batch 2 fails transiently once then recovers; in part 2, batch 2 fails terminally and `check_after_terminal_error=true` verifies subsequent `Next()` still returns an error rather than normal completion. |
+| `QueryMultiBatchTransientRecovery` | §2.7, §9.3, §12.1 | Batch 1 succeeds (`NOT_FINISHED`); batch 2 fails transiently (`UNAVAILABLE`) once then recovers and completes cleanly. |
+| `QueryTerminalErrorStickyNext` | §2.8, §9.3, §12.1 | Batch 1 succeeds (`NOT_FINISHED`); batch 2 fails terminally (`PERMISSION_DENIED`) and `check_after_terminal_error=true` verifies subsequent `Next()` still returns an error rather than normal completion. *(Languages whose idiomatic streams or iterators terminate normally after yielding a terminal error MAY explicitly skip this scenario without losing transient-recovery coverage.)* |
 
 ### 6.7 `retries` (6 Scenarios)
 
@@ -1161,15 +1174,15 @@ The driver MUST register all 92 scenarios below in deterministic category order.
 | :--- | :--- | :--- |
 | §2.5, §5.2, §7.7, §9.1 | Validation pass-through & lenient decoding | `HeaderRequestTagsPassThrough`, `ValueDirectlyNestedArrayPassThrough`, `ValueOutOfRangeGeoPointPassThrough`, `ValueUnknownWireTypePreservedOrExplicitError`, `MutationNonFiniteIncrementAndServiceLimitsPassThrough`, `QueryMultiKindListPassThrough`, `QueryNegativeOffsetPassThrough` |
 | §2.6, §4.1, §4.3 | Key kinds, partition resolution, equality | `HeaderKeyClientIndependenceAndEquality`, `keys` (12 scenarios) |
-| §2.7, §3.4 | Three-layer retry separation & HTTP `POST` overrides | `retries` (6 scenarios), `QueryMultiBatchTransientRecoveryAndTerminalError` |
-| §2.8 | Named results, buffered write tokens, terminal iterators | `LookupFullFidelityReadTimeAndMissingVersion`, `MutationWriteResultAndCommitMetadata`, `QueryResultEntityMetadataAndMoreResults`, `QueryUnknownOrUnspecifiedMoreResultsError`, `TxPendingMutationTokensForAllWritesAndStaleAttempt` |
+| §2.7, §3.4 | Three-layer retry separation & HTTP `POST` overrides | `retries` (6 scenarios), `QueryMultiBatchTransientRecovery` |
+| §2.8 | Named results, buffered write tokens, terminal iterators | `LookupFullFidelityReadTimeAndMissingVersion`, `MutationWriteResultAndCommitMetadata`, `QueryResultEntityMetadataAndMoreResults`, `QueryUnknownOrUnspecifiedMoreResultsError`, `QueryTerminalErrorStickyNext`, `TxPendingMutationTokensForAllWritesAndStaleAttempt` |
 | §3.1, §3.2 | Partition binding, namespaces, routing & telemetry headers | `headers` (6 scenarios) |
 | §4.2, §4.5 | Incomplete keys, ancestor rules, `AllocateIds` / `ReserveIds` | `keys` (`KeyAllocateIds`..`KeyRejectIncompleteAncestor`) |
 | §5.1, §5.2, §5.3 | Dynamic values, vectors, array indexing, `meaning` rules | `values` (8 scenarios), `QueryProjectionKeylessEntity`, `QueryProjectionMeaning18RoundTripStripsMeaning` |
 | §6.1, §6.2, §6.3 | Point reads, `deferred` loops, `ReadOptions`, `PropertyMask` | `lookup` (10 scenarios) |
 | §7.1–§7.6 | Mutations, `WriteResult`, preconditions, transforms, batch preservation | `mutations` (13 scenarios) |
 | §8.1–§8.3 | `RunInTransaction`, lazy start, concurrency serialization, `PendingKey` | `transactions` (13 scenarios) |
-| §9.1–§9.3 | Structured & GQL queries, pagination, mid-batch cursors | `queries` (§6.6 items 1–17, 24) |
+| §9.1–§9.3 | Structured & GQL queries, pagination, mid-batch cursors | `queries` (§6.6 items 1–17, 24–25) |
 | §10.1–§10.2 | Aggregations (`COUNT`, `SUM`, `AVG`, `up_to`, multi-row) | `queries` (§6.6 items 18–20) |
 | §11.1–§11.2 | `ExplainOptions` & `ExplainMetrics` iterator contract | `queries` (§6.6 items 21–23) |
 | §12.1 | Required local fake-server tests (items 1–7, 9–12) | All categories above (item 8 public-API mocking is language-native unit tested) |
@@ -1203,6 +1216,7 @@ The Go implementation in `conformance/datastore` and `cmd/datastore-conformance`
 2. **Live Go Client Harness Tests (`conformance/datastore/goharness`):**
    - `TestGoDatastoreHarnessConformance` runs `RunSuite` against `goharness` skipping an explicit `knownGoDivergences` list and MUST report `Failed == 0`.
    - `TestGoKnownDivergencesDetected` runs `RunSuite` targeting only `knownGoDivergences` without skipping and MUST verify every entry fails (`Passed == 0`, `Skipped == 0`, `Failed == len(knownGoDivergences)`).
+   - Because `cloud.google.com/go/datastore` is gRPC-only, the simulated server's HTTP/JSON path is initially validated only by the synthetic reference harness (and unit tests) until a real REST client library runs against it.
 3. **Repository Presubmit Checks:**
    - `go build ./...` succeeds with zero warnings or errors.
    - `go test ./...` passes cleanly.
