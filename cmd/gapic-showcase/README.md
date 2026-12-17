@@ -240,7 +240,7 @@ diffs, install the pinned `protoc` version specified in
     ```sh
     go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
     go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-    go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.60.0
+    go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.67.1
     ```
 
 1. Export the Go binaries to your environment path:
