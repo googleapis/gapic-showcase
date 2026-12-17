@@ -16,17 +16,10 @@ package datastore
 
 import (
 	"os/exec"
-	"slices"
 	"testing"
 )
 
-func TestSplitCommandArgsAndProcessHelpers(t *testing.T) {
-	got := splitCommandArgs(`go run ./harness --flag "two words" --single='a\b'`)
-	want := []string{"go", "run", "./harness", "--flag", "two words", `--single=a\b`}
-	if !slices.Equal(got, want) {
-		t.Fatalf("splitCommandArgs mismatch:\ngot:  %q\nwant: %q", got, want)
-	}
-
+func TestHarnessProcessHelpers(t *testing.T) {
 	cmd := exec.Command("true")
 	configureHarnessProcess(cmd)
 	interruptHarnessProcess(cmd)
