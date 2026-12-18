@@ -21,19 +21,30 @@ import (
 	"syscall"
 )
 
+// configureHarnessProcess places the harness in its own process group so
+// teardown signals reach any grandchild processes spawned by wrapper scripts.
 func configureHarnessProcess(cmd *exec.Cmd) {
+	if cmd == nil {
+		return
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
+// interruptHarnessProcess sends SIGINT to the harness process group for graceful shutdown.
 func interruptHarnessProcess(cmd *exec.Cmd) {
-	if cmd.Process != nil && cmd.Process.Pid > 0 {
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGINT)
+	if cmd == nil || cmd.Process == nil || cmd.Process.Pid <= 0 {
+		return
 	}
+	// Negative PID targets the entire process group created by Setpgid: true.
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGINT)
 }
 
+// killHarnessProcess forcefully terminates the harness process group and process.
 func killHarnessProcess(cmd *exec.Cmd) {
-	if cmd.Process != nil && cmd.Process.Pid > 0 {
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		_ = cmd.Process.Kill()
+	if cmd == nil || cmd.Process == nil || cmd.Process.Pid <= 0 {
+		return
 	}
+	// Signal the process group first so child processes cannot keep stdio pipes open.
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	_ = cmd.Process.Kill()
 }
