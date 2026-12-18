@@ -24,7 +24,7 @@ import (
 )
 
 func TestKeyRoundTripConversions(t *testing.T) {
-	if KeyToPB(nil) != nil || KeyFromPB(nil) != nil {
+	if keyToPB(nil) != nil || keyFromPB(nil) != nil {
 		t.Fatal("nil key should convert to nil")
 	}
 
@@ -40,8 +40,8 @@ func TestKeyRoundTripConversions(t *testing.T) {
 			{Kind: "Child", IdType: &harnesspb.PathElementSpec_Id{Id: 42}},
 		},
 	}
-	wire := KeyToPB(abs)
-	back := KeyFromPB(wire)
+	wire := keyToPB(abs)
+	back := keyFromPB(wire)
 	if diff := cmp.Diff(abs, back, protocmp_CompareOpt()); diff != "" {
 		t.Fatalf("absolute key round-trip mismatch (-want +got):\n%s", diff)
 	}
@@ -52,7 +52,7 @@ func TestKeyRoundTripConversions(t *testing.T) {
 			{Kind: "Task", IdType: &harnesspb.PathElementSpec_Name{Name: "t1"}},
 		},
 	}
-	if backRel := KeyFromPB(KeyToPB(rel)); backRel.Kind != harnesspb.KeyKind_KEY_KIND_RELATIVE {
+	if backRel := keyFromPB(keyToPB(rel)); backRel.Kind != harnesspb.KeyKind_KEY_KIND_RELATIVE {
 		t.Fatalf("got kind %v, want KEY_KIND_RELATIVE", backRel.Kind)
 	}
 
@@ -61,21 +61,21 @@ func TestKeyRoundTripConversions(t *testing.T) {
 		PartitionId: &harnesspb.PartitionSpec{ProjectId: "p1", NamespaceId: "ns2"},
 		Path:        []*harnesspb.PathElementSpec{{Kind: "Task"}},
 	}
-	backInc := KeyFromPB(KeyToPB(inc))
+	backInc := keyFromPB(keyToPB(inc))
 	if backInc.Kind != harnesspb.KeyKind_KEY_KIND_INCOMPLETE || backInc.PartitionId.GetNamespaceId() != "ns2" {
 		t.Fatalf("incomplete key round-trip lost kind or partition: %+v", backInc)
 	}
 }
 
 func TestRequestOptionsToPB(t *testing.T) {
-	if RequestOptionsToPB(nil) != nil {
+	if requestOptionsToPB(nil) != nil {
 		t.Fatal("nil options should return nil")
 	}
 	in := &harnesspb.RequestOptionsSpec{RequestTags: []string{"tag-a", "tag-b"}}
-	got := RequestOptionsToPB(in)
+	got := requestOptionsToPB(in)
 	want := &pb.RequestOptions{RequestTags: []string{"tag-a", "tag-b"}}
 	if diff := cmp.Diff(want, got, protocmp_CompareOpt()); diff != "" {
-		t.Fatalf("RequestOptionsToPB mismatch (-want +got):\n%s", diff)
+		t.Fatalf("requestOptionsToPB mismatch (-want +got):\n%s", diff)
 	}
 }
 

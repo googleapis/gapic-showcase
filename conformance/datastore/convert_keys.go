@@ -19,8 +19,8 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-// PartitionToPB converts a harness PartitionSpec into a wire datastorepb.PartitionId.
-func PartitionToPB(p *harnesspb.PartitionSpec) *pb.PartitionId {
+// partitionToPB converts a harness PartitionSpec into a wire datastorepb.PartitionId.
+func partitionToPB(p *harnesspb.PartitionSpec) *pb.PartitionId {
 	if p == nil || (p.ProjectId == "" && p.DatabaseId == "" && p.NamespaceId == "") {
 		return nil
 	}
@@ -31,8 +31,8 @@ func PartitionToPB(p *harnesspb.PartitionSpec) *pb.PartitionId {
 	}
 }
 
-// PartitionFromPB converts a wire datastorepb.PartitionId into a harness PartitionSpec.
-func PartitionFromPB(p *pb.PartitionId) *harnesspb.PartitionSpec {
+// partitionFromPB converts a wire datastorepb.PartitionId into a harness PartitionSpec.
+func partitionFromPB(p *pb.PartitionId) *harnesspb.PartitionSpec {
 	if p == nil || (p.ProjectId == "" && p.DatabaseId == "" && p.NamespaceId == "") {
 		return nil
 	}
@@ -43,13 +43,13 @@ func PartitionFromPB(p *pb.PartitionId) *harnesspb.PartitionSpec {
 	}
 }
 
-// KeyToPB converts a harness KeySpec into a wire datastorepb.Key.
-func KeyToPB(k *harnesspb.KeySpec) *pb.Key {
+// keyToPB converts a harness KeySpec into a wire datastorepb.Key.
+func keyToPB(k *harnesspb.KeySpec) *pb.Key {
 	if k == nil {
 		return nil
 	}
 	out := &pb.Key{
-		PartitionId: PartitionToPB(k.PartitionId),
+		PartitionId: partitionToPB(k.PartitionId),
 		Path:        make([]*pb.Key_PathElement, 0, len(k.Path)),
 	}
 	for _, el := range k.Path {
@@ -65,13 +65,13 @@ func KeyToPB(k *harnesspb.KeySpec) *pb.Key {
 	return out
 }
 
-// KeyFromPB converts a wire datastorepb.Key into a harness KeySpec, preserving partition metadata and KeyKind.
-func KeyFromPB(k *pb.Key) *harnesspb.KeySpec {
+// keyFromPB converts a wire datastorepb.Key into a harness KeySpec, preserving partition metadata and KeyKind.
+func keyFromPB(k *pb.Key) *harnesspb.KeySpec {
 	if k == nil {
 		return nil
 	}
 	out := &harnesspb.KeySpec{
-		PartitionId: PartitionFromPB(k.PartitionId),
+		PartitionId: partitionFromPB(k.PartitionId),
 		Path:        make([]*harnesspb.PathElementSpec, 0, len(k.Path)),
 	}
 	for _, el := range k.Path {
@@ -102,8 +102,8 @@ func isIncompleteWireKey(k *pb.Key) bool {
 	return k.Path[len(k.Path)-1].IdType == nil
 }
 
-// RequestOptionsToPB converts harness RequestOptionsSpec to wire datastorepb.RequestOptions.
-func RequestOptionsToPB(opts *harnesspb.RequestOptionsSpec) *pb.RequestOptions {
+// requestOptionsToPB converts harness RequestOptionsSpec to wire datastorepb.RequestOptions.
+func requestOptionsToPB(opts *harnesspb.RequestOptionsSpec) *pb.RequestOptions {
 	if opts == nil || len(opts.RequestTags) == 0 {
 		return nil
 	}
