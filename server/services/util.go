@@ -44,7 +44,12 @@ func applyFieldMask(src, dst protoreflect.Message, paths []string) {
 		// Set field in dst with value from src, skipping true oneofs, while
 		// handling proto3_optional fields represented as synthetic oneofs.
 		if (fullUpdate || strContains(paths, string(field.Name()))) && !isOneof {
-			dst.Set(field, src.Get(field))
+			// Get on an unset singular message returns a value that Set rejects.
+			if field.Message() != nil && field.Cardinality() != protoreflect.Repeated && !src.Has(field) {
+				dst.Clear(field)
+			} else {
+				dst.Set(field, src.Get(field))
+			}
 		}
 	}
 
