@@ -22,61 +22,237 @@ import (
 )
 
 func TestAssertRoutingHeaders(t *testing.T) {
-	t.Run("default_database_valid", func(t *testing.T) {
-		// Default database accepts projects/<p> and forbids database_id in request-params.
-		mdDefault := metadata.Pairs(
-			"x-goog-request-params", "project_id=my-proj",
-			"google-cloud-resource-prefix", "projects/my-proj",
-			"x-goog-api-client", "gl-go/1.27 gccl/1.28.1 grpc/1.85.0",
-		)
-		if err := assertRoutingHeaders(mdDefault, "my-proj", "", harnesspb.Transport_TRANSPORT_GRPC); err != nil {
-			t.Errorf("valid default-db gRPC headers rejected: %v", err)
-		}
-	})
-
-	t.Run("default_database_rejects_empty_db_param", func(t *testing.T) {
-		// Default database rejects database_id= even if empty.
-		mdWithDB := metadata.Pairs(
-			"x-goog-request-params", "project_id=my-proj&database_id=",
-			"google-cloud-resource-prefix", "projects/my-proj",
-			"x-goog-api-client", "gccl/1.0 grpc/1.0",
-		)
-		if err := assertRoutingHeaders(mdWithDB, "my-proj", "", harnesspb.Transport_TRANSPORT_GRPC); err == nil {
-			t.Error("expected rejection of database_id= when databaseID is empty")
-		}
-	})
-
-	t.Run("named_database_prefixes", func(t *testing.T) {
-		// Named database accepts BOTH projects/<p> and projects/<p>/databases/<db> per SPEC.md §4.4.
-		for _, prefix := range []string{"projects/p1", "projects/p1/databases/db%20one", "projects/p1/databases/db+one"} {
-			mdNamed := metadata.Pairs(
+	for _, test := range []struct {
+		name       string
+		md         metadata.MD
+		projectID  string
+		databaseID string
+		transport  harnesspb.Transport
+	}{
+		{
+			name: "default_database_grpc",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=my-proj",
+				"google-cloud-resource-prefix", "projects/my-proj",
+				"x-goog-api-client", "gl-go/1.27 gccl/1.28.1 grpc/1.85.0",
+			),
+			projectID: "my-proj",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "default_database_grpc_without_version_suffix",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.28.1 grpc/",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "named_database_project_prefix_rest",
+			md: metadata.Pairs(
 				"x-goog-request-params", "project_id=p1&database_id=db%20one",
-				"google-cloud-resource-prefix", prefix,
+				"google-cloud-resource-prefix", "projects/p1",
 				"x-goog-api-client", "gccl/1.0 rest/0.9",
-			)
-			if err := assertRoutingHeaders(mdNamed, "p1", "db one", harnesspb.Transport_TRANSPORT_HTTP_JSON); err != nil {
-				t.Errorf("named-db headers with prefix %q rejected: %v", prefix, err)
+			),
+			projectID:  "p1",
+			databaseID: "db one",
+			transport:  harnesspb.Transport_TRANSPORT_HTTP_JSON,
+		},
+		{
+			name: "named_database_path_escaped_prefix_rest",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1&database_id=db%20one",
+				"google-cloud-resource-prefix", "projects/p1/databases/db%20one",
+				"x-goog-api-client", "gccl/1.0 rest/0.9",
+			),
+			projectID:  "p1",
+			databaseID: "db one",
+			transport:  harnesspb.Transport_TRANSPORT_HTTP_JSON,
+		},
+		{
+			name: "named_database_query_escaped_prefix_rest",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1&database_id=db+one",
+				"google-cloud-resource-prefix", "projects/p1/databases/db+one",
+				"x-goog-api-client", "gccl/1.0 rest/0.9",
+			),
+			projectID:  "p1",
+			databaseID: "db one",
+			transport:  harnesspb.Transport_TRANSPORT_HTTP_JSON,
+		},
+		{
+			name: "multi_value_request_params_header",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"x-goog-request-params", "database_id=db1",
+				"google-cloud-resource-prefix", "projects/p1/databases/db1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID:  "p1",
+			databaseID: "db1",
+			transport:  harnesspb.Transport_TRANSPORT_GRPC,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := assertRoutingHeaders(test.md, test.projectID, test.databaseID, test.transport); err != nil {
+				t.Errorf("assertRoutingHeaders() unexpected error: %v", err)
 			}
-		}
-	})
+		})
+	}
+}
 
-	t.Run("api_client_version_tokens", func(t *testing.T) {
-		// Empty gccl/ version or wrong transport token must fail, whereas empty grpc/ suffix is permitted.
-		mdNoGrpcVer := metadata.Pairs(
-			"x-goog-request-params", "project_id=p1",
-			"google-cloud-resource-prefix", "projects/p1",
-			"x-goog-api-client", "gccl/1.28.1 grpc/",
-		)
-		if err := assertRoutingHeaders(mdNoGrpcVer, "p1", "", harnesspb.Transport_TRANSPORT_GRPC); err != nil {
-			t.Errorf("expected grpc/ without version suffix to be accepted: %v", err)
-		}
-		mdBadClient := metadata.Pairs(
-			"x-goog-request-params", "project_id=p1",
-			"google-cloud-resource-prefix", "projects/p1",
-			"x-goog-api-client", "gccl/ grpc/1.0",
-		)
-		if err := assertRoutingHeaders(mdBadClient, "p1", "", harnesspb.Transport_TRANSPORT_GRPC); err == nil {
-			t.Error("expected rejection of empty gccl/ version")
-		}
-	})
+func TestAssertRoutingHeaders_Error(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		md         metadata.MD
+		projectID  string
+		databaseID string
+		transport  harnesspb.Transport
+	}{
+		{
+			name:      "empty_metadata",
+			md:        metadata.MD{},
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_request_params",
+			md: metadata.Pairs(
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_project_id",
+			md: metadata.Pairs(
+				"x-goog-request-params", "database_id=db1",
+				"google-cloud-resource-prefix", "projects/p1/databases/db1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID:  "p1",
+			databaseID: "db1",
+			transport:  harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "default_database_rejects_empty_database_id",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=my-proj&database_id=",
+				"google-cloud-resource-prefix", "projects/my-proj",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID: "my-proj",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "named_database_missing_database_id",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID:  "p1",
+			databaseID: "db1",
+			transport:  harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "named_database_wrong_database_id",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1&database_id=other",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID:  "p1",
+			databaseID: "db1",
+			transport:  harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_resource_prefix",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "wrong_resource_prefix_default_db",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1/databases/db1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "wrong_resource_prefix_named_db",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1&database_id=db1",
+				"google-cloud-resource-prefix", "projects/p1/databases/other",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID:  "p1",
+			databaseID: "db1",
+			transport:  harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_api_client",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "empty_gccl_version",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/ grpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_grpc_token",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 rest/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "substring_grpc_not_a_token",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 mygrpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_GRPC,
+		},
+		{
+			name: "missing_rest_token",
+			md: metadata.Pairs(
+				"x-goog-request-params", "project_id=p1",
+				"google-cloud-resource-prefix", "projects/p1",
+				"x-goog-api-client", "gccl/1.0 grpc/1.0",
+			),
+			projectID: "p1",
+			transport: harnesspb.Transport_TRANSPORT_HTTP_JSON,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := assertRoutingHeaders(test.md, test.projectID, test.databaseID, test.transport); err == nil {
+				t.Errorf("assertRoutingHeaders(%v, %q, %q, %v) = nil, want error", test.md, test.projectID, test.databaseID, test.transport)
+			}
+		})
+	}
 }

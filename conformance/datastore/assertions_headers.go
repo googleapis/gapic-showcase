@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
@@ -48,7 +49,6 @@ func assertRequestParamsHeader(vals []string, projectID, databaseID string) erro
 	wantProjAlt := "project_id=" + url.PathEscape(projectID)
 	wantDB := "database_id=" + url.QueryEscape(databaseID)
 	wantDBAlt := "database_id=" + url.PathEscape(databaseID)
-
 	hasProj, hasDB := false, false
 	for _, tok := range tokens {
 		if tok == wantProj || tok == wantProjAlt {
@@ -80,23 +80,23 @@ func assertResourcePrefixHeader(vals []string, projectID, databaseID string) err
 	projRaw := "projects/" + projectID
 	projEsc := "projects/" + url.QueryEscape(projectID)
 	projPathEsc := "projects/" + url.PathEscape(projectID)
+	accepted := []string{projRaw, projEsc, projPathEsc}
+	if databaseID != "" {
+		accepted = append(accepted,
+			projRaw+"/databases/"+databaseID,
+			projEsc+"/databases/"+url.QueryEscape(databaseID),
+			projPathEsc+"/databases/"+url.PathEscape(databaseID),
+		)
+	}
+	if slices.ContainsFunc(vals, func(v string) bool {
+		return slices.Contains(accepted, v)
+	}) {
+		return nil
+	}
 	if databaseID == "" {
-		for _, v := range vals {
-			if v == projRaw || v == projEsc || v == projPathEsc {
-				return nil
-			}
-		}
 		return fmt.Errorf("google-cloud-resource-prefix %v did not match %q", vals, projRaw)
 	}
-	dbRaw := projRaw + "/databases/" + databaseID
-	dbEsc := projEsc + "/databases/" + url.QueryEscape(databaseID)
-	dbPathEsc := projPathEsc + "/databases/" + url.PathEscape(databaseID)
-	for _, v := range vals {
-		if v == projRaw || v == projEsc || v == projPathEsc || v == dbRaw || v == dbEsc || v == dbPathEsc {
-			return nil
-		}
-	}
-	return fmt.Errorf("google-cloud-resource-prefix %v did not match %q or %q", vals, dbRaw, projRaw)
+	return fmt.Errorf("google-cloud-resource-prefix %v did not match %q or %q", vals, projRaw+"/databases/"+databaseID, projRaw)
 }
 
 func assertAPIClientHeader(vals []string, wantTransport harnesspb.Transport) error {
@@ -104,27 +104,24 @@ func assertAPIClientHeader(vals []string, wantTransport harnesspb.Transport) err
 		return errors.New("missing x-goog-api-client header")
 	}
 	tokens := strings.Fields(strings.Join(vals, " "))
-	if !hasNonEmptyPrefixToken(tokens, "gccl/") {
+	if !slices.ContainsFunc(tokens, func(tok string) bool {
+		return strings.HasPrefix(tok, "gccl/") && len(tok) > len("gccl/")
+	}) {
 		return fmt.Errorf("x-goog-api-client %v missing non-empty gccl/<version> token", vals)
 	}
+	var transportPrefix string
 	switch wantTransport {
 	case harnesspb.Transport_TRANSPORT_GRPC:
-		if !strings.Contains(strings.Join(tokens, " "), "grpc/") {
-			return fmt.Errorf("x-goog-api-client %v missing grpc/ token", vals)
-		}
+		transportPrefix = "grpc/"
 	case harnesspb.Transport_TRANSPORT_HTTP_JSON:
-		if !strings.Contains(strings.Join(tokens, " "), "rest/") {
-			return fmt.Errorf("x-goog-api-client %v missing rest/ token", vals)
-		}
+		transportPrefix = "rest/"
+	default:
+		return nil
+	}
+	if !slices.ContainsFunc(tokens, func(tok string) bool {
+		return strings.HasPrefix(tok, transportPrefix)
+	}) {
+		return fmt.Errorf("x-goog-api-client %v missing %s token", vals, transportPrefix)
 	}
 	return nil
-}
-
-func hasNonEmptyPrefixToken(tokens []string, prefix string) bool {
-	for _, tok := range tokens {
-		if strings.HasPrefix(tok, prefix) && len(tok) > len(prefix) {
-			return true
-		}
-	}
-	return false
 }
