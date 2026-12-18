@@ -1,2 +1,3 @@
+bumpMinorPreMajor: true
 handleGHRelease: true
 releaseType: simple
