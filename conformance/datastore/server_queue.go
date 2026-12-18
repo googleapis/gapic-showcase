@@ -27,6 +27,11 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// expectation scripts a single Datastore RPC in an expectQueue. When handle is
+// non-nil it produces the response and error dynamically; otherwise resp and
+// err are returned as-is. Setting optional allows dispatch to skip this entry
+// when a later method arrives (for example, an optional BeginTransaction before
+// a single-use Commit; see SPEC.md section 4.3).
 type expectation struct {
 	method   string
 	optional bool
@@ -36,6 +41,8 @@ type expectation struct {
 	err      error
 }
 
+// recordedCall records a dispatched RPC's transport, metadata, cloned request,
+// and any validation error for post-scenario inspection and reporting.
 type recordedCall struct {
 	method        string
 	transport     harnesspb.Transport
@@ -44,6 +51,17 @@ type recordedCall struct {
 	validationErr error
 }
 
+// expectQueue scripts and verifies the FIFO sequence of Datastore RPCs handled
+// by the simulated conformance server during a single scenario. Before invoking
+// the harness, a scenario registers expected RPCs via expect; as the client
+// under test issues gRPC or HTTP/JSON calls, the server forwards each request
+// to dispatch, which matches it against the next expectation, runs any validate
+// callback, records the call, and returns the scripted response or error.
+//
+// When the scenario ends, the runner calls verifyAllExpectationsMet to fail on
+// unexpected RPCs, validation errors, or unconsumed non-optional expectations.
+// Optional expectations and implicit post-abort Rollback absorption accommodate
+// specification-permitted wire variations; see SPEC.md section 4.3 for details.
 type expectQueue struct {
 	mu                              sync.Mutex
 	expectations                    []expectation
@@ -71,6 +89,9 @@ func (q *expectQueue) reset() {
 	q.implicitRollbackValidator = nil
 }
 
+// setImplicitRollbackConfig controls whether a best-effort Rollback immediately
+// after an ABORTED Commit is absorbed into implicitRollbacks without consuming
+// the next queued expectation (SPEC.md section 4.3).
 func (q *expectQueue) setImplicitRollbackConfig(allow bool, validator func(*pb.RollbackRequest, metadata.MD, harnesspb.Transport) error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -96,6 +117,8 @@ func (q *expectQueue) recordedImplicitRollbacks() []recordedCall {
 	return slices.Clone(q.implicitRollbacks)
 }
 
+// verifyAllExpectationsMet returns the first unexpected-RPC error, validation
+// error, or list of unconsumed non-optional expectations.
 func (q *expectQueue) verifyAllExpectationsMet() error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -124,6 +147,9 @@ func (q *expectQueue) verifyAllExpectationsMet() error {
 	return nil
 }
 
+// dispatch matches an incoming gRPC or HTTP/JSON RPC against the queue, runs
+// any validate/handle callbacks, and records the call. Unexpected or
+// out-of-order RPCs are recorded and fail with codes.FailedPrecondition.
 func (q *expectQueue) dispatch(method string, transport harnesspb.Transport, md metadata.MD, req proto.Message) (proto.Message, error) {
 	reqCopy := proto.Clone(req)
 	mdCopy := md.Copy()
