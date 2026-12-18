@@ -38,6 +38,10 @@ jobs:
         env:
           RAW_VERSION: ${{ steps.raw_tag.outputs.raw_version }}
         run: go run ./util/cmd/release -version="$RAW_VERSION"
+      - name: Copy datastore conformance harness.proto asset
+        env:
+          RAW_VERSION: ${{ steps.raw_tag.outputs.raw_version }}
+        run: cp conformance/datastore/proto/google/cloud/conformance/datastore/v1/harness.proto "./dist/datastore-conformance-${RAW_VERSION}-harness.proto"
       - name: Upload proto release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
