@@ -120,9 +120,9 @@ To catch real bugs in handwritten client libraries, the harness contract and sce
 
 ### CLI Workflow, Subprocess Lifecycle, and Reporting
 
-The `datastore-conformance` CLI runs every selected scenario across every requested transport (`grpc`, `rest`, or both). Users can point the driver at a pre-started harness with `--harness-addr` or let the driver manage the harness process with `--harness-cmd`.
+The `datastore-conformance` CLI runs every selected scenario across every requested transport (`grpc`, `rest`, or both). Users can point the driver at a pre-started harness with `--harness-addr` or let the driver manage the harness process by passing `<command> [args...]` after `--`.
 
-When launching a subprocess, the driver allocates a free localhost port, appends `--port <N>` (or substitutes `{port}` in the command string), isolates the child process group, and polls until the gRPC server is ready. After the run completes, or when interrupted, the driver sends a graceful interrupt and falls back to a forced kill if the child does not exit within three seconds.
+When launching a subprocess, the driver allocates a free localhost port, appends `--port <N>` (or substitutes `{port}` in any argument), isolates the child process group, and polls until the gRPC server is ready. After the run completes, or when interrupted, the driver sends a graceful interrupt and falls back to a forced kill if the child does not exit within three seconds.
 
 Scenarios support `--run` and `--skip` regular-expression filters, `--timeout` per scenario, `--strict` enforcement, `--verbose` for inspecting observed wire RPCs and failure diagnostics, and `--json` output for CI dashboards. Full flag definitions and report schemas appear in [SPEC.md](SPEC.md).
 
