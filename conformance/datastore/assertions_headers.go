@@ -24,9 +24,9 @@ import (
 	"google.golang.org/grpc/metadata"
 )
 
-// AssertRoutingHeaders verifies x-goog-request-params, google-cloud-resource-prefix,
+// assertRoutingHeaders verifies x-goog-request-params, google-cloud-resource-prefix,
 // and x-goog-api-client on a Datastore RPC according to SPEC.md §4.4.
-func AssertRoutingHeaders(md metadata.MD, projectID, databaseID string, wantTransport harnesspb.Transport) error {
+func assertRoutingHeaders(md metadata.MD, projectID, databaseID string, wantTransport harnesspb.Transport) error {
 	if err := assertRequestParamsHeader(md.Get("x-goog-request-params"), projectID, databaseID); err != nil {
 		return err
 	}
