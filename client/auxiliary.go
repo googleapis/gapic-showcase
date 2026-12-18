@@ -18,12 +18,14 @@ package client
 
 import (
 	"context"
+	"iter"
 	"time"
 
 	"cloud.google.com/go/longrunning"
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	genprotopb "github.com/googleapis/gapic-showcase/server/genproto"
 	gax "github.com/googleapis/gax-go/v2"
+	gaxiter "github.com/googleapis/gax-go/v2/iterator"
 	"google.golang.org/api/iterator"
 	locationpb "google.golang.org/genproto/googleapis/cloud/location"
 )
@@ -156,6 +158,12 @@ func (op *WaitOperation) Name() string {
 	return op.lro.Name()
 }
 
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *BlurbIterator) All() iter.Seq2[*genprotopb.Blurb, error] {
+	return gaxiter.RangeAdapter(it.Next)
+}
+
 // BlurbIterator manages a stream of *genprotopb.Blurb.
 type BlurbIterator struct {
 	items    []*genprotopb.Blurb
@@ -201,6 +209,12 @@ func (it *BlurbIterator) takeBuf() interface{} {
 	b := it.items
 	it.items = nil
 	return b
+}
+
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *EchoResponseIterator) All() iter.Seq2[*genprotopb.EchoResponse, error] {
+	return gaxiter.RangeAdapter(it.Next)
 }
 
 // EchoResponseIterator manages a stream of *genprotopb.EchoResponse.
@@ -250,6 +264,12 @@ func (it *EchoResponseIterator) takeBuf() interface{} {
 	return b
 }
 
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *LocationIterator) All() iter.Seq2[*locationpb.Location, error] {
+	return gaxiter.RangeAdapter(it.Next)
+}
+
 // LocationIterator manages a stream of *locationpb.Location.
 type LocationIterator struct {
 	items    []*locationpb.Location
@@ -297,6 +317,12 @@ func (it *LocationIterator) takeBuf() interface{} {
 	return b
 }
 
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *OperationIterator) All() iter.Seq2[*longrunningpb.Operation, error] {
+	return gaxiter.RangeAdapter(it.Next)
+}
+
 // OperationIterator manages a stream of *longrunningpb.Operation.
 type OperationIterator struct {
 	items    []*longrunningpb.Operation
@@ -342,6 +368,12 @@ func (it *OperationIterator) takeBuf() interface{} {
 	b := it.items
 	it.items = nil
 	return b
+}
+
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *PagedExpandResponseListPairIterator) All() iter.Seq2[PagedExpandResponseListPair, error] {
+	return gaxiter.RangeAdapter(it.Next)
 }
 
 // PagedExpandResponseListPair is a holder type for string/*genprotopb.PagedExpandResponseList map entries
@@ -397,6 +429,12 @@ func (it *PagedExpandResponseListPairIterator) takeBuf() interface{} {
 	return b
 }
 
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *RoomIterator) All() iter.Seq2[*genprotopb.Room, error] {
+	return gaxiter.RangeAdapter(it.Next)
+}
+
 // RoomIterator manages a stream of *genprotopb.Room.
 type RoomIterator struct {
 	items    []*genprotopb.Room
@@ -442,6 +480,12 @@ func (it *RoomIterator) takeBuf() interface{} {
 	b := it.items
 	it.items = nil
 	return b
+}
+
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *SessionIterator) All() iter.Seq2[*genprotopb.Session, error] {
+	return gaxiter.RangeAdapter(it.Next)
 }
 
 // SessionIterator manages a stream of *genprotopb.Session.
@@ -491,6 +535,12 @@ func (it *SessionIterator) takeBuf() interface{} {
 	return b
 }
 
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *TestIterator) All() iter.Seq2[*genprotopb.Test, error] {
+	return gaxiter.RangeAdapter(it.Next)
+}
+
 // TestIterator manages a stream of *genprotopb.Test.
 type TestIterator struct {
 	items    []*genprotopb.Test
@@ -536,6 +586,12 @@ func (it *TestIterator) takeBuf() interface{} {
 	b := it.items
 	it.items = nil
 	return b
+}
+
+// All returns an iterator. If an error is returned by the iterator, the
+// iterator will stop after that iteration.
+func (it *UserIterator) All() iter.Seq2[*genprotopb.User, error] {
+	return gaxiter.RangeAdapter(it.Next)
 }
 
 // UserIterator manages a stream of *genprotopb.User.
