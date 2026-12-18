@@ -1,0 +1,293 @@
+{
+  "sessionUriTests": [
+    {
+      "id": "URI-001",
+      "description": "Rejects relative session URI",
+      "ruleIds": ["URI-01"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "/upload/storage/v1/b/bkt/o?upload_id=abc",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-002",
+      "description": "Rejects https-to-http scheme downgrade on session URI",
+      "ruleIds": ["URI-01"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "http://storage.googleapis.com/upload/storage/v1/b/bkt/o?upload_id=abc",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-003",
+      "description": "Rejects embedded userinfo in session URI",
+      "ruleIds": ["URI-01"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "https://user:pass@storage.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-004",
+      "description": "Rejects fragment in session URI",
+      "ruleIds": ["URI-01"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "https://storage.googleapis.com/upload/storage/v1/b/bkt/o#frag",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-005",
+      "description": "Exact origin match on custom proxy within base path prefix succeeds",
+      "ruleIds": ["URI-02", "URI-03", "URI-07"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "sessionUri": "https://proxy.example.com:8443/prefix/upload/storage/v1/b/bkt/o?upload_id=abc",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "proxy.example.com",
+        "dialPort": 8443,
+        "percentEncodedPath": "/prefix/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "upload_id=abc",
+        "hostHeader": "proxy.example.com:8443"
+      }
+    },
+    {
+      "id": "URI-006",
+      "description": "Exact origin match with exact base path (no trailing segment) succeeds",
+      "ruleIds": ["URI-02", "URI-03", "URI-07"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "proxy.example.com",
+        "dialPort": 8443,
+        "percentEncodedPath": "/prefix",
+        "percentEncodedQuery": "",
+        "hostHeader": "proxy.example.com:8443"
+      }
+    },
+    {
+      "id": "URI-007",
+      "description": "Rejects sibling path prefix collision (/prefix2) outside configured base path",
+      "ruleIds": ["URI-03"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix2/upload",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-008",
+      "description": "Rejects raw dot-segment traversal escaping base path prefix",
+      "ruleIds": ["URI-03"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix/../other/upload",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-009",
+      "description": "Rejects percent-encoded dot-segment traversal escaping base path prefix",
+      "ruleIds": ["URI-03"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix/%2e%2e/other/upload",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-010",
+      "description": "Rejects percent-encoded slash traversal escaping base path prefix",
+      "ruleIds": ["URI-03"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix/..%2fother/upload",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-011",
+      "description": "Rejects invalid UTF-8 percent-escape in session URI under base path prefix",
+      "ruleIds": ["URI-03"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://proxy.example.com:8443/prefix",
+      "sessionUri": "https://proxy.example.com:8443/prefix/%FF/upload",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-012",
+      "description": "Pinned regional client rejects cross-region Location redirect",
+      "ruleIds": ["URI-04"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage.us-central1.rep.googleapis.com",
+      "sessionUri": "https://storage.us-east1.rep.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-013",
+      "description": "Non-default-port global override pins to exact origin and rejects default-port redirect",
+      "ruleIds": ["RES-04", "URI-04"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "endpointOverride": "https://storage.googleapis.com:8443",
+      "sessionUri": "https://storage.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-014",
+      "description": "Fixed IPv6 emulator endpoint accepts exact origin match and preserves bracketed Host",
+      "ruleIds": ["URI-02", "URI-07"],
+      "fixedDefault": "http://[::1]:8080",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "http://[::1]:8080/upload/storage/v1/b/bkt/o?upload_id=1",
+      "expectedRequest": {
+        "scheme": "http",
+        "dialHost": "::1",
+        "dialPort": 8080,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "upload_id=1",
+        "hostHeader": "[::1]:8080"
+      }
+    },
+    {
+      "id": "URI-015",
+      "description": "Fixed default rejects redirect to different origin",
+      "ruleIds": ["RES-07", "URI-04"],
+      "fixedDefault": "https://localhost:7469",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "https://storage.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-016",
+      "description": "Global service follows same-universe regional redirect updating dial host and Host header",
+      "ruleIds": ["URI-05", "URI-07"],
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "sessionUri": "https://storage.us-central1.rep.tpc.example/upload/storage/v1/b/bkt/o?upload_id=abc",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "storage.us-central1.rep.tpc.example",
+        "dialPort": 443,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "upload_id=abc",
+        "hostHeader": "storage.us-central1.rep.tpc.example"
+      }
+    },
+    {
+      "id": "URI-017",
+      "description": "Global service follows same-universe locational redirect",
+      "ruleIds": ["URI-05", "URI-07"],
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "sessionUri": "https://us-central1-storage.tpc.example/upload/storage/v1/b/bkt/o",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "us-central1-storage.tpc.example",
+        "dialPort": 443,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "",
+        "hostHeader": "us-central1-storage.tpc.example"
+      }
+    },
+    {
+      "id": "URI-018",
+      "description": "Global service rejects shared-gateway host www.<ud> as a session URI target",
+      "ruleIds": ["URI-05"],
+      "serviceTemplate": "storage",
+      "universeDomain": "googleapis.com",
+      "sessionUri": "https://www.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-019",
+      "description": "Global service rejects cross-universe session URI redirect",
+      "ruleIds": ["URI-05"],
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "sessionUri": "https://storage.googleapis.com/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-020",
+      "description": "Global service rejects redirect targeting a different service",
+      "ruleIds": ["URI-05"],
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "sessionUri": "https://bigquery.tpc.example/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    },
+    {
+      "id": "URI-021",
+      "description": "Shared gateway preserves VIP dial host across same-universe regional Location redirect",
+      "ruleIds": ["URI-06", "URI-07"],
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example",
+      "sessionUri": "https://storage.us-central1.rep.tpc.example/upload/storage/v1/b/bkt/o?upload_id=abc",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "private.tpc.example",
+        "dialPort": 443,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "upload_id=abc",
+        "hostHeader": "storage.us-central1.rep.tpc.example"
+      }
+    },
+    {
+      "id": "URI-022",
+      "description": "Shared gateway on non-default port preserves VIP host and port for default-port service Location",
+      "ruleIds": ["URI-06", "URI-07"],
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example:8443",
+      "sessionUri": "https://storage.tpc.example/upload/storage/v1/b/bkt/o",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "private.tpc.example",
+        "dialPort": 8443,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "",
+        "hostHeader": "storage.tpc.example"
+      }
+    },
+    {
+      "id": "URI-023",
+      "description": "Shared gateway exact-origin match preserves logical <service>.<ud> Host header",
+      "ruleIds": ["URI-02", "URI-07"],
+      "sharedGatewayPolicy": "REWRITE_AUTHORITY",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example",
+      "sessionUri": "https://private.tpc.example/upload/storage/v1/b/bkt/o",
+      "expectedRequest": {
+        "scheme": "https",
+        "dialHost": "private.tpc.example",
+        "dialPort": 443,
+        "percentEncodedPath": "/upload/storage/v1/b/bkt/o",
+        "percentEncodedQuery": "",
+        "hostHeader": "storage.tpc.example"
+      }
+    },
+    {
+      "id": "URI-024",
+      "description": "Shared gateway under VERBATIM_PASSTHROUGH pins to EXACT_ORIGIN_ONLY and rejects differing host",
+      "ruleIds": ["RES-05", "URI-04"],
+      "sharedGatewayPolicy": "VERBATIM_PASSTHROUGH",
+      "serviceTemplate": "storage",
+      "universeDomain": "tpc.example",
+      "endpointOverride": "https://private.tpc.example",
+      "sessionUri": "https://storage.tpc.example/upload/storage/v1/b/bkt/o",
+      "expectedError": "BAD_SESSION_URI"
+    }
+  ]
+}
