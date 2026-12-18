@@ -24,23 +24,23 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// RpcCodePtr returns a pointer to the given RpcCode enum value.
-func RpcCodePtr(c harnesspb.RpcCode) *harnesspb.RpcCode {
+// rpcCodePtr returns a pointer to the given RpcCode enum value.
+func rpcCodePtr(c harnesspb.RpcCode) *harnesspb.RpcCode {
 	return &c
 }
 
-// GRPCCodeToRpcCode converts a gRPC codes.Code to harnesspb.RpcCode.
-func GRPCCodeToRpcCode(c codes.Code) harnesspb.RpcCode {
+// grpcCodeToRpcCode converts a gRPC codes.Code to harnesspb.RpcCode.
+func grpcCodeToRpcCode(c codes.Code) harnesspb.RpcCode {
 	return harnesspb.RpcCode(c)
 }
 
-// RpcCodeToGRPC converts a harnesspb.RpcCode to gRPC codes.Code.
-func RpcCodeToGRPC(c harnesspb.RpcCode) codes.Code {
+// rpcCodeToGRPC converts a harnesspb.RpcCode to gRPC codes.Code.
+func rpcCodeToGRPC(c harnesspb.RpcCode) codes.Code {
 	return codes.Code(c)
 }
 
-// ExtractErrorInfo extracts the first errdetails.ErrorInfo from a gRPC status error.
-func ExtractErrorInfo(err error) *harnesspb.ErrorInfoSpec {
+// extractErrorInfo extracts the first errdetails.ErrorInfo from a gRPC status error.
+func extractErrorInfo(err error) *harnesspb.ErrorInfoSpec {
 	st, ok := status.FromError(err)
 	if !ok {
 		return nil
@@ -57,8 +57,8 @@ func ExtractErrorInfo(err error) *harnesspb.ErrorInfoSpec {
 	return nil
 }
 
-// FormatClientError formats a ClientError concisely for diagnostics.
-func FormatClientError(e *harnesspb.ClientError) string {
+// formatClientError formats a ClientError concisely for diagnostics.
+func formatClientError(e *harnesspb.ClientError) string {
 	if e == nil {
 		return "<nil>"
 	}
