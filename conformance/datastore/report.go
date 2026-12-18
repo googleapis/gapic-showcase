@@ -53,6 +53,7 @@ type SuiteReport struct {
 	Outcomes []ScenarioOutcome `json:"outcomes"`
 }
 
+// transportLabel returns a concise lowercase transport identifier for reporting.
 func transportLabel(t harnesspb.Transport) string {
 	switch t {
 	case harnesspb.Transport_TRANSPORT_GRPC:
@@ -70,7 +71,7 @@ func ParseTransports(raw string) ([]harnesspb.Transport, error) {
 		return nil, errors.New("empty transports list")
 	}
 	var out []harnesspb.Transport
-	for _, part := range strings.Split(raw, ",") {
+	for part := range strings.SplitSeq(raw, ",") {
 		switch strings.ToLower(strings.TrimSpace(part)) {
 		case "grpc":
 			out = append(out, harnesspb.Transport_TRANSPORT_GRPC)
@@ -85,20 +86,21 @@ func ParseTransports(raw string) ([]harnesspb.Transport, error) {
 
 // FormatReport writes a human-readable or JSON report to w.
 func FormatReport(w io.Writer, report *SuiteReport, asJSON bool) error {
+	if report == nil {
+		return errors.New("nil report")
+	}
 	if asJSON {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
 		return enc.Encode(report)
 	}
 	for _, o := range report.Outcomes {
+		reason := ""
 		if o.Reason != "" {
-			if _, err := fmt.Fprintf(w, "[%-4s] [%s] %-45s (%dms) %s\n", o.Status, o.Transport, o.Scenario, o.DurationMS, o.Reason); err != nil {
-				return err
-			}
-		} else {
-			if _, err := fmt.Fprintf(w, "[%-4s] [%s] %-45s (%dms)\n", o.Status, o.Transport, o.Scenario, o.DurationMS); err != nil {
-				return err
-			}
+			reason = " " + o.Reason
+		}
+		if _, err := fmt.Fprintf(w, "[%-4s] [%s] %-45s (%dms)%s\n", o.Status, o.Transport, o.Scenario, o.DurationMS, reason); err != nil {
+			return err
 		}
 		for i, rpc := range o.ObservedRPCs {
 			line := fmt.Sprintf("       rpc[%d] %s (%s)", i, rpc.Method, rpc.Transport)
