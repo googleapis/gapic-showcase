@@ -21,8 +21,9 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-// errScenarioSkipped signals that the harness reported FEATURE_NOT_IMPLEMENTED for a scenario.
-var errScenarioSkipped = errors.New("feature not implemented by harness")
+// errScenarioSkipped signals that the client library or harness does not
+// implement the feature required by a scenario.
+var errScenarioSkipped = errors.New("feature not implemented")
 
 func skipError(errProto *harnesspb.ClientError, contextMsg string) error {
 	return fmt.Errorf("%w (%s): %s", errScenarioSkipped, contextMsg, summarizeClientError(errProto))
