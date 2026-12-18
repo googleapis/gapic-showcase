@@ -1,5 +1,22 @@
 # Release History
 
+## [0.48.0](https://github.com/googleapis/gapic-showcase/compare/v0.47.1...v0.48.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* Removed the generated CLI client subcommands (compliance, echo, identity, messaging, resumableupload, sequence, testing, completion) and the --json/-j flag from the gapic-showcase binary. Use `gapic-showcase run` to start the server and send requests using a Showcase client library or curl.
+
+### cleanup
+
+* Remove generated CLI client ([#1730](https://github.com/googleapis/gapic-showcase/issues/1730)) ([c2db3df](https://github.com/googleapis/gapic-showcase/commit/c2db3df02973969b45c828093b7f54ad30d6e7d1))
+
+
+### Bug Fixes
+
+* Keep release pre-1.0 ([#1736](https://github.com/googleapis/gapic-showcase/issues/1736)) ([01d3ef1](https://github.com/googleapis/gapic-showcase/commit/01d3ef1d5b8b9455c0ca4a068fbe0fffde8bc7d3))
+* **tls:** Accept any classical curve without PQC ([#1734](https://github.com/googleapis/gapic-showcase/issues/1734)) ([182aae1](https://github.com/googleapis/gapic-showcase/commit/182aae1a66c489224b4fcaccabdbba1d9c0aa751))
+
 ## [0.47.1](https://github.com/googleapis/gapic-showcase/compare/v0.47.0...v0.47.1) (2026-12-10)
 
 
