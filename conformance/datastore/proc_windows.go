@@ -18,16 +18,25 @@ package datastore
 
 import "os/exec"
 
-func configureHarnessProcess(cmd *exec.Cmd) {}
-
-func interruptHarnessProcess(cmd *exec.Cmd) {
-	if cmd.Process != nil {
-		_ = cmd.Process.Kill()
+// configureHarnessProcess is a no-op on Windows where Unix process groups do not apply.
+func configureHarnessProcess(cmd *exec.Cmd) {
+	if cmd == nil {
+		return
 	}
 }
 
-func killHarnessProcess(cmd *exec.Cmd) {
-	if cmd.Process != nil {
-		_ = cmd.Process.Kill()
+// interruptHarnessProcess terminates the harness process on Windows.
+func interruptHarnessProcess(cmd *exec.Cmd) {
+	if cmd == nil || cmd.Process == nil {
+		return
 	}
+	_ = cmd.Process.Kill()
+}
+
+// killHarnessProcess forcefully terminates the harness process on Windows.
+func killHarnessProcess(cmd *exec.Cmd) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	_ = cmd.Process.Kill()
 }
