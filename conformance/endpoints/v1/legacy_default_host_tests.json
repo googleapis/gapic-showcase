@@ -1,0 +1,152 @@
+{
+  "legacyDefaultHostTests": [
+    {
+      "id": "LEG-001",
+      "description": "Single-label https googleapis.com default promotes to service template",
+      "ruleIds": ["LEG-01", "LEG-02"],
+      "rawDefaultEndpoint": "https://storage.googleapis.com",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "serviceTemplate": "storage"
+      }
+    },
+    {
+      "id": "LEG-002",
+      "description": "Uppercase default host with explicit :443 and trailing slash promotes to lowercased service template",
+      "ruleIds": ["LEG-01", "LEG-02"],
+      "rawDefaultEndpoint": "HTTPS://STORAGE.GOOGLEAPIS.COM:443/",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "serviceTemplate": "storage"
+      }
+    },
+    {
+      "id": "LEG-003",
+      "description": "Bare googleapis.com host with :443 promotes to service template under GRPC",
+      "ruleIds": ["LEG-01", "LEG-02", "PARSE-02"],
+      "rawDefaultEndpoint": "secretmanager.googleapis.com:443",
+      "transportProfile": "GRPC",
+      "expectedKind": {
+        "serviceTemplate": "secretmanager"
+      }
+    },
+    {
+      "id": "LEG-004",
+      "description": "Bare googleapis.com host fails under HTTP profile",
+      "ruleIds": ["LEG-01", "PARSE-02"],
+      "rawDefaultEndpoint": "secretmanager.googleapis.com",
+      "transportProfile": "HTTP",
+      "expectedError": "INVALID_ENDPOINT"
+    },
+    {
+      "id": "LEG-005",
+      "description": "Localhost Showcase default with custom port stays fixed default",
+      "ruleIds": ["LEG-01", "LEG-03"],
+      "rawDefaultEndpoint": "https://localhost:7469",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "https",
+          "host": "localhost",
+          "uriHost": "localhost",
+          "port": 7469,
+          "basePath": "",
+          "authority": "localhost:7469"
+        }
+      }
+    },
+    {
+      "id": "LEG-006",
+      "description": "Plaintext http googleapis.com default stays fixed default",
+      "ruleIds": ["LEG-01", "LEG-03"],
+      "rawDefaultEndpoint": "http://storage.googleapis.com",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "http",
+          "host": "storage.googleapis.com",
+          "uriHost": "storage.googleapis.com",
+          "port": 80,
+          "basePath": "",
+          "authority": "storage.googleapis.com"
+        }
+      }
+    },
+    {
+      "id": "LEG-007",
+      "description": "Non-443 googleapis.com default stays fixed default",
+      "ruleIds": ["LEG-01", "LEG-03"],
+      "rawDefaultEndpoint": "https://storage.googleapis.com:8443",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "https",
+          "host": "storage.googleapis.com",
+          "uriHost": "storage.googleapis.com",
+          "port": 8443,
+          "basePath": "",
+          "authority": "storage.googleapis.com:8443"
+        }
+      }
+    },
+    {
+      "id": "LEG-008",
+      "description": "HTTP default with non-root base path stays fixed default with normalized base path",
+      "ruleIds": ["LEG-01", "LEG-03", "PARSE-08"],
+      "rawDefaultEndpoint": "https://storage.googleapis.com/v1/",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "https",
+          "host": "storage.googleapis.com",
+          "uriHost": "storage.googleapis.com",
+          "port": 443,
+          "basePath": "/v1",
+          "authority": "storage.googleapis.com"
+        }
+      }
+    },
+    {
+      "id": "LEG-009",
+      "description": "Multi-label regional googleapis.com default stays fixed default",
+      "ruleIds": ["LEG-01", "LEG-03"],
+      "rawDefaultEndpoint": "https://storage.us-central1.rep.googleapis.com",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "https",
+          "host": "storage.us-central1.rep.googleapis.com",
+          "uriHost": "storage.us-central1.rep.googleapis.com",
+          "port": 443,
+          "basePath": "",
+          "authority": "storage.us-central1.rep.googleapis.com"
+        }
+      }
+    },
+    {
+      "id": "LEG-010",
+      "description": "Non-googleapis.com default stays fixed default",
+      "ruleIds": ["LEG-01", "LEG-03"],
+      "rawDefaultEndpoint": "https://storage.tpc.example",
+      "transportProfile": "HTTP",
+      "expectedKind": {
+        "fixedDefault": {
+          "scheme": "https",
+          "host": "storage.tpc.example",
+          "uriHost": "storage.tpc.example",
+          "port": 443,
+          "basePath": "",
+          "authority": "storage.tpc.example"
+        }
+      }
+    },
+    {
+      "id": "LEG-011",
+      "description": "GRPC legacy default with non-root base path fails fast",
+      "ruleIds": ["LEG-01", "PARSE-08", "RES-08"],
+      "rawDefaultEndpoint": "https://proxy.example.com/v1",
+      "transportProfile": "GRPC",
+      "expectedError": "INVALID_ENDPOINT"
+    }
+  ]
+}
