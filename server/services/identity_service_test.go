@@ -288,6 +288,50 @@ func Test_Update_fieldmask(t *testing.T) {
 	}
 }
 
+func Test_Update_omitsTimestamps(t *testing.T) {
+	const originalEmail = "original@example.com"
+	const updatedEmail = "updated@example.com"
+	for _, test := range []struct {
+		name      string
+		mask      *fieldmaskpb.FieldMask
+		wantEmail string
+	}{
+		{name: "absent mask", wantEmail: updatedEmail},
+		{name: "empty mask", mask: &fieldmaskpb.FieldMask{}, wantEmail: updatedEmail},
+		{name: "wildcard mask", mask: &fieldmaskpb.FieldMask{Paths: []string{"*"}}, wantEmail: updatedEmail},
+		{name: "partial mask", mask: &fieldmaskpb.FieldMask{Paths: []string{"display_name"}}, wantEmail: originalEmail},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := context.Background()
+			s := NewIdentityServer()
+			created, err := s.CreateUser(ctx, &pb.CreateUserRequest{
+				User: &pb.User{DisplayName: "Original user", Email: originalEmail},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			update := &pb.User{
+				Name:        created.GetName(),
+				DisplayName: "Updated user",
+				Email:       updatedEmail,
+			}
+			got, err := s.UpdateUser(ctx, &pb.UpdateUserRequest{User: update, UpdateMask: test.mask})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.GetDisplayName() != update.GetDisplayName() || got.GetEmail() != test.wantEmail {
+				t.Errorf("UpdateUser() = (%q, %q), want (%q, %q)", got.GetDisplayName(), got.GetEmail(), update.GetDisplayName(), test.wantEmail)
+			}
+			if !proto.Equal(got.GetCreateTime(), created.GetCreateTime()) {
+				t.Errorf("UpdateUser().CreateTime = %v, want %v", got.GetCreateTime(), created.GetCreateTime())
+			}
+			if updateTime := got.GetUpdateTime(); !updateTime.IsValid() || updateTime.AsTime().Before(created.GetUpdateTime().AsTime()) {
+				t.Errorf("UpdateUser().UpdateTime = %v, want a valid timestamp on or after %v", updateTime, created.GetUpdateTime())
+			}
+		})
+	}
+}
+
 func Test_Update_notFound(t *testing.T) {
 	s := NewIdentityServer()
 	_, err := s.UpdateUser(
