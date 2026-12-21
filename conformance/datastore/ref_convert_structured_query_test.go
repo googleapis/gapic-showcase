@@ -24,276 +24,292 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-func TestFilterToPB(t *testing.T) {
+func TestFilterToPB_Empty(t *testing.T) {
 	for _, test := range []struct {
 		name string
 		in   *harnesspb.FilterSpec
-		want *pb.Filter
 	}{
-		{name: "nil", in: nil, want: nil},
-		{name: "empty", in: &harnesspb.FilterSpec{}, want: nil},
-		{
-			name: "nil_inner_property_filter",
-			in:   &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: nil}},
-			want: nil,
-		},
-		{
-			name: "property_filter",
-			in: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
-				Property: "done",
-				Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
-				Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
-			}}},
-			want: &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
-				Property: &pb.PropertyReference{Name: "done"},
-				Op:       pb.PropertyFilter_EQUAL,
-				Value:    &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: false}},
-			}}},
-		},
-		{
-			name: "composite_filter_and",
-			in: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_CompositeFilter{CompositeFilter: &harnesspb.CompositeFilterSpec{
-				Op: harnesspb.CompositeFilterOp_COMPOSITE_FILTER_OP_AND,
-				Filters: []*harnesspb.FilterSpec{
-					{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
-						Property: "a",
-						Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_GREATER_THAN,
-						Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}},
-					}}},
-				},
-			}}},
-			want: &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
-				Op: pb.CompositeFilter_AND,
-				Filters: []*pb.Filter{
-					{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
-						Property: &pb.PropertyReference{Name: "a"},
-						Op:       pb.PropertyFilter_GREATER_THAN,
-						Value:    &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 1}},
-					}}},
-				},
-			}}},
-		},
-		{
-			name: "composite_filter_or",
-			in: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_CompositeFilter{CompositeFilter: &harnesspb.CompositeFilterSpec{
-				Op: harnesspb.CompositeFilterOp_COMPOSITE_FILTER_OP_OR,
-				Filters: []*harnesspb.FilterSpec{
-					{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
-						Property: "b",
-						Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_IN,
-						Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "x"}}}}}},
-					}}},
-				},
-			}}},
-			want: &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
-				Op: pb.CompositeFilter_OR,
-				Filters: []*pb.Filter{
-					{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
-						Property: &pb.PropertyReference{Name: "b"},
-						Op:       pb.PropertyFilter_IN,
-						Value:    &pb.Value{ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "x"}}}}}},
-					}}},
-				},
-			}}},
-		},
+		{name: "nil", in: nil},
+		{name: "empty", in: &harnesspb.FilterSpec{}},
+		{name: "nil_inner_property_filter", in: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: nil}}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			got := filterToPB(test.in)
-			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
-				t.Errorf("mismatch (-want +got):\n%s", diff)
+			if got := filterToPB(test.in); got != nil {
+				t.Errorf("filterToPB() = %v, want nil", got)
 			}
 		})
 	}
 }
 
-func TestStructuredQueryToPB(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		in   *harnesspb.StructuredQuerySpec
-		want *pb.Query
-	}{
-		{name: "nil", in: nil, want: nil},
-		{name: "empty", in: &harnesspb.StructuredQuerySpec{}, want: &pb.Query{}},
-		{
-			name: "single_kind_keys_only",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind:        "Task",
-				KeysOnly:    true,
-				Projections: []string{"ignored"},
-			},
-			want: &pb.Query{
-				Kind:       []*pb.KindExpression{{Name: "Task"}},
-				Projection: []*pb.Projection{{Property: &pb.PropertyReference{Name: "__key__"}}},
-			},
+func TestFilterToPB_PropertyFilter(t *testing.T) {
+	want := &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+		Property: &pb.PropertyReference{Name: "done"},
+		Op:       pb.PropertyFilter_EQUAL,
+		Value:    &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: false}},
+	}}}
+	got := filterToPB(&harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
+		Property: "done",
+		Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
+		Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
+	}}})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFilterToPB_CompositeFilterAnd(t *testing.T) {
+	want := &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
+		Op: pb.CompositeFilter_AND,
+		Filters: []*pb.Filter{
+			{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+				Property: &pb.PropertyReference{Name: "a"},
+				Op:       pb.PropertyFilter_GREATER_THAN,
+				Value:    &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 1}},
+			}}},
 		},
-		{
-			name: "distinct_on_and_single_filter",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind:       "Task",
-				DistinctOn: []string{"tag"},
-				Orders:     []*harnesspb.OrderSpec{{Property: "created", Direction: harnesspb.OrderDirection_ORDER_DIRECTION_ASCENDING}},
-				Filter: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
-					Property: "done",
-					Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
-					Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
-				}}},
-			},
-			want: &pb.Query{
-				Kind:       []*pb.KindExpression{{Name: "Task"}},
-				DistinctOn: []*pb.PropertyReference{{Name: "tag"}},
-				Order:      []*pb.PropertyOrder{{Property: &pb.PropertyReference{Name: "created"}, Direction: pb.PropertyOrder_ASCENDING}},
-				Filter: &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+	}}}
+	got := filterToPB(&harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_CompositeFilter{CompositeFilter: &harnesspb.CompositeFilterSpec{
+		Op: harnesspb.CompositeFilterOp_COMPOSITE_FILTER_OP_AND,
+		Filters: []*harnesspb.FilterSpec{
+			{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
+				Property: "a",
+				Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_GREATER_THAN,
+				Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}},
+			}}},
+		},
+	}}})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFilterToPB_CompositeFilterOr(t *testing.T) {
+	want := &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
+		Op: pb.CompositeFilter_OR,
+		Filters: []*pb.Filter{
+			{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+				Property: &pb.PropertyReference{Name: "b"},
+				Op:       pb.PropertyFilter_IN,
+				Value:    &pb.Value{ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "x"}}}}}},
+			}}},
+		},
+	}}}
+	got := filterToPB(&harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_CompositeFilter{CompositeFilter: &harnesspb.CompositeFilterSpec{
+		Op: harnesspb.CompositeFilterOp_COMPOSITE_FILTER_OP_OR,
+		Filters: []*harnesspb.FilterSpec{
+			{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
+				Property: "b",
+				Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_IN,
+				Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "x"}}}}}},
+			}}},
+		},
+	}}})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_Nil(t *testing.T) {
+	if got := structuredQueryToPB(nil); got != nil {
+		t.Errorf("structuredQueryToPB(nil) = %v, want nil", got)
+	}
+}
+
+func TestStructuredQueryToPB_Empty(t *testing.T) {
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{})
+	if diff := cmp.Diff(&pb.Query{}, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_SingleKindKeysOnly(t *testing.T) {
+	want := &pb.Query{
+		Kind:       []*pb.KindExpression{{Name: "Task"}},
+		Projection: []*pb.Projection{{Property: &pb.PropertyReference{Name: "__key__"}}},
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind:        "Task",
+		KeysOnly:    true,
+		Projections: []string{"ignored"},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_DistinctOnAndSingleFilter(t *testing.T) {
+	want := &pb.Query{
+		Kind:       []*pb.KindExpression{{Name: "Task"}},
+		DistinctOn: []*pb.PropertyReference{{Name: "tag"}},
+		Order:      []*pb.PropertyOrder{{Property: &pb.PropertyReference{Name: "created"}, Direction: pb.PropertyOrder_ASCENDING}},
+		Filter: &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+			Property: &pb.PropertyReference{Name: "done"},
+			Op:       pb.PropertyFilter_EQUAL,
+			Value:    &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: false}},
+		}}},
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind:       "Task",
+		DistinctOn: []string{"tag"},
+		Orders:     []*harnesspb.OrderSpec{{Property: "created", Direction: harnesspb.OrderDirection_ORDER_DIRECTION_ASCENDING}},
+		Filter: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
+			Property: "done",
+			Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
+			Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
+		}}},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_AncestorOnlyAndCursors(t *testing.T) {
+	want := &pb.Query{
+		Kind:        []*pb.KindExpression{{Name: "Task"}},
+		StartCursor: []byte("start"),
+		EndCursor:   []byte("end"),
+		Filter: &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+			Property: &pb.PropertyReference{Name: "__key__"},
+			Op:       pb.PropertyFilter_HAS_ANCESTOR,
+			Value:    &pb.Value{ValueType: &pb.Value_KeyValue{KeyValue: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "User", IdType: &pb.Key_PathElement_Name{Name: "u1"}}}}}},
+		}}},
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind:        "Task",
+		AncestorKey: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "User", IdType: &harnesspb.PathElementSpec_Name{Name: "u1"}}}},
+		StartCursor: []byte("start"),
+		EndCursor:   []byte("end"),
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_FullQueryWithAncestorAndVector(t *testing.T) {
+	want := &pb.Query{
+		Kind:       []*pb.KindExpression{{Name: "Task"}, {Name: "Note"}},
+		Projection: []*pb.Projection{{Property: &pb.PropertyReference{Name: "title"}}},
+		DistinctOn: []*pb.PropertyReference{{Name: "title"}},
+		Filter: &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
+			Op: pb.CompositeFilter_AND,
+			Filters: []*pb.Filter{
+				{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
 					Property: &pb.PropertyReference{Name: "done"},
 					Op:       pb.PropertyFilter_EQUAL,
 					Value:    &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: false}},
 				}}},
-			},
-		},
-		{
-			name: "ancestor_only_and_cursors",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind:        "Task",
-				AncestorKey: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "User", IdType: &harnesspb.PathElementSpec_Name{Name: "u1"}}}},
-				StartCursor: []byte("start"),
-				EndCursor:   []byte("end"),
-			},
-			want: &pb.Query{
-				Kind:        []*pb.KindExpression{{Name: "Task"}},
-				StartCursor: []byte("start"),
-				EndCursor:   []byte("end"),
-				Filter: &pb.Filter{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
+				{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
 					Property: &pb.PropertyReference{Name: "__key__"},
 					Op:       pb.PropertyFilter_HAS_ANCESTOR,
 					Value:    &pb.Value{ValueType: &pb.Value_KeyValue{KeyValue: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "User", IdType: &pb.Key_PathElement_Name{Name: "u1"}}}}}},
 				}}},
 			},
-		},
-		{
-			name: "full_query_with_ancestor_and_vector",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind:        "Ignored",
-				Kinds:       []string{"Task", "Note"},
-				AncestorKey: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "User", IdType: &harnesspb.PathElementSpec_Name{Name: "u1"}}}},
-				Filter: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
-					Property: "done",
-					Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
-					Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
-				}}},
-				Projections: []string{"title"},
-				Distinct:    true,
-				Orders:      []*harnesspb.OrderSpec{{Property: "created", Direction: harnesspb.OrderDirection_ORDER_DIRECTION_DESCENDING}},
-				Limit:       new(int32(10)),
-				Offset:      new(int32(-2)),
-				FindNearest: &harnesspb.FindNearestSpec{
-					VectorProperty:         "emb",
-					QueryVector:            &harnesspb.VectorSpec{Elements: []float64{1, 0}},
-					DistanceMeasure:        harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_COSINE,
-					Limit:                  new(int32(5)),
-					DistanceThreshold:      new(0.75),
-					DistanceResultProperty: "dist",
-				},
-			},
-			want: &pb.Query{
-				Kind:       []*pb.KindExpression{{Name: "Task"}, {Name: "Note"}},
-				Projection: []*pb.Projection{{Property: &pb.PropertyReference{Name: "title"}}},
-				DistinctOn: []*pb.PropertyReference{{Name: "title"}},
-				Filter: &pb.Filter{FilterType: &pb.Filter_CompositeFilter{CompositeFilter: &pb.CompositeFilter{
-					Op: pb.CompositeFilter_AND,
-					Filters: []*pb.Filter{
-						{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
-							Property: &pb.PropertyReference{Name: "done"},
-							Op:       pb.PropertyFilter_EQUAL,
-							Value:    &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: false}},
-						}}},
-						{FilterType: &pb.Filter_PropertyFilter{PropertyFilter: &pb.PropertyFilter{
-							Property: &pb.PropertyReference{Name: "__key__"},
-							Op:       pb.PropertyFilter_HAS_ANCESTOR,
-							Value:    &pb.Value{ValueType: &pb.Value_KeyValue{KeyValue: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "User", IdType: &pb.Key_PathElement_Name{Name: "u1"}}}}}},
-						}}},
-					},
-				}}},
-				Order:  []*pb.PropertyOrder{{Property: &pb.PropertyReference{Name: "created"}, Direction: pb.PropertyOrder_DESCENDING}},
-				Limit:  wrapperspb.Int32(10),
-				Offset: -2,
-				FindNearest: &pb.FindNearest{
-					VectorProperty: &pb.PropertyReference{Name: "emb"},
-					QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-						Properties: map[string]*pb.Value{
-							"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
-							"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
-								Values: []*pb.Value{
-									{ValueType: &pb.Value_DoubleValue{DoubleValue: 1}},
-									{ValueType: &pb.Value_DoubleValue{DoubleValue: 0}},
-								},
-							}}},
+		}}},
+		Order:  []*pb.PropertyOrder{{Property: &pb.PropertyReference{Name: "created"}, Direction: pb.PropertyOrder_DESCENDING}},
+		Limit:  wrapperspb.Int32(10),
+		Offset: -2,
+		FindNearest: &pb.FindNearest{
+			VectorProperty: &pb.PropertyReference{Name: "emb"},
+			QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
+					"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
+						Values: []*pb.Value{
+							{ValueType: &pb.Value_DoubleValue{DoubleValue: 1}},
+							{ValueType: &pb.Value_DoubleValue{DoubleValue: 0}},
 						},
 					}}},
-					DistanceMeasure:        pb.FindNearest_COSINE,
-					Limit:                  wrapperspb.Int32(5),
-					DistanceThreshold:      wrapperspb.Double(0.75),
-					DistanceResultProperty: "dist",
 				},
-			},
+			}}},
+			DistanceMeasure:        pb.FindNearest_COSINE,
+			Limit:                  wrapperspb.Int32(5),
+			DistanceThreshold:      wrapperspb.Double(0.75),
+			DistanceResultProperty: "dist",
 		},
-		{
-			name: "find_nearest_euclidean",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind: "Doc",
-				FindNearest: &harnesspb.FindNearestSpec{
-					VectorProperty:  "emb",
-					QueryVector:     &harnesspb.VectorSpec{Elements: []float64{2}},
-					DistanceMeasure: harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_EUCLIDEAN,
-				},
-			},
-			want: &pb.Query{
-				Kind: []*pb.KindExpression{{Name: "Doc"}},
-				FindNearest: &pb.FindNearest{
-					VectorProperty: &pb.PropertyReference{Name: "emb"},
-					QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-						Properties: map[string]*pb.Value{
-							"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
-							"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
-								Values: []*pb.Value{{ValueType: &pb.Value_DoubleValue{DoubleValue: 2}}},
-							}}},
-						},
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind:        "Ignored",
+		Kinds:       []string{"Task", "Note"},
+		AncestorKey: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "User", IdType: &harnesspb.PathElementSpec_Name{Name: "u1"}}}},
+		Filter: &harnesspb.FilterSpec{FilterType: &harnesspb.FilterSpec_PropertyFilter{PropertyFilter: &harnesspb.PropertyFilterSpec{
+			Property: "done",
+			Op:       harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL,
+			Value:    &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: false}},
+		}}},
+		Projections: []string{"title"},
+		Distinct:    true,
+		Orders:      []*harnesspb.OrderSpec{{Property: "created", Direction: harnesspb.OrderDirection_ORDER_DIRECTION_DESCENDING}},
+		Limit:       new(int32(10)),
+		Offset:      new(int32(-2)),
+		FindNearest: &harnesspb.FindNearestSpec{
+			VectorProperty:         "emb",
+			QueryVector:            &harnesspb.VectorSpec{Elements: []float64{1, 0}},
+			DistanceMeasure:        harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_COSINE,
+			Limit:                  new(int32(5)),
+			DistanceThreshold:      new(0.75),
+			DistanceResultProperty: "dist",
+		},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_FindNearestEuclidean(t *testing.T) {
+	want := &pb.Query{
+		Kind: []*pb.KindExpression{{Name: "Doc"}},
+		FindNearest: &pb.FindNearest{
+			VectorProperty: &pb.PropertyReference{Name: "emb"},
+			QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
+					"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
+						Values: []*pb.Value{{ValueType: &pb.Value_DoubleValue{DoubleValue: 2}}},
 					}}},
-					DistanceMeasure: pb.FindNearest_EUCLIDEAN,
 				},
-			},
+			}}},
+			DistanceMeasure: pb.FindNearest_EUCLIDEAN,
 		},
-		{
-			name: "find_nearest_dot_product",
-			in: &harnesspb.StructuredQuerySpec{
-				Kind: "Doc",
-				FindNearest: &harnesspb.FindNearestSpec{
-					VectorProperty:  "emb",
-					QueryVector:     &harnesspb.VectorSpec{Elements: []float64{3}},
-					DistanceMeasure: harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_DOT_PRODUCT,
-				},
-			},
-			want: &pb.Query{
-				Kind: []*pb.KindExpression{{Name: "Doc"}},
-				FindNearest: &pb.FindNearest{
-					VectorProperty: &pb.PropertyReference{Name: "emb"},
-					QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-						Properties: map[string]*pb.Value{
-							"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
-							"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
-								Values: []*pb.Value{{ValueType: &pb.Value_DoubleValue{DoubleValue: 3}}},
-							}}},
-						},
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind: "Doc",
+		FindNearest: &harnesspb.FindNearestSpec{
+			VectorProperty:  "emb",
+			QueryVector:     &harnesspb.VectorSpec{Elements: []float64{2}},
+			DistanceMeasure: harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_EUCLIDEAN,
+		},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestStructuredQueryToPB_FindNearestDotProduct(t *testing.T) {
+	want := &pb.Query{
+		Kind: []*pb.KindExpression{{Name: "Doc"}},
+		FindNearest: &pb.FindNearest{
+			VectorProperty: &pb.PropertyReference{Name: "emb"},
+			QueryVector: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
+					"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
+						Values: []*pb.Value{{ValueType: &pb.Value_DoubleValue{DoubleValue: 3}}},
 					}}},
-					DistanceMeasure: pb.FindNearest_DOT_PRODUCT,
 				},
-			},
+			}}},
+			DistanceMeasure: pb.FindNearest_DOT_PRODUCT,
 		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			got := structuredQueryToPB(test.in)
-			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
-				t.Errorf("mismatch (-want +got):\n%s", diff)
-			}
-		})
+	}
+	got := structuredQueryToPB(&harnesspb.StructuredQuerySpec{
+		Kind: "Doc",
+		FindNearest: &harnesspb.FindNearestSpec{
+			VectorProperty:  "emb",
+			QueryVector:     &harnesspb.VectorSpec{Elements: []float64{3}},
+			DistanceMeasure: harnesspb.DistanceMeasureSpec_DISTANCE_MEASURE_DOT_PRODUCT,
+		},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
 
