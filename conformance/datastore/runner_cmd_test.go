@@ -16,31 +16,61 @@ package datastore
 
 import (
 	"context"
-	"slices"
 	"testing"
 	"time"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestBuildHarnessArgs(t *testing.T) {
-	if got, want := buildHarnessArgs([]string{"run", "./cmd"}, 8123), []string{"run", "./cmd", "--port", "8123"}; !slices.Equal(got, want) {
-		t.Fatalf("append port mismatch: got %q, want %q", got, want)
-	}
-	if got, want := buildHarnessArgs([]string{"--addr=127.0.0.1:{port}", "--flag", "a b"}, 9001), []string{"--addr=127.0.0.1:9001", "--flag", "a b"}; !slices.Equal(got, want) {
-		t.Fatalf("replace port mismatch: got %q, want %q", got, want)
+	for _, test := range []struct {
+		name string
+		args []string
+		port int
+		want []string
+	}{
+		{
+			name: "append_port",
+			args: []string{"run", "./cmd"},
+			port: 8123,
+			want: []string{"run", "./cmd", "--port", "8123"},
+		},
+		{
+			name: "replace_port_placeholder",
+			args: []string{"--addr=127.0.0.1:{port}", "--flag", "a b"},
+			port: 9001,
+			want: []string{"--addr=127.0.0.1:9001", "--flag", "a b"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := buildHarnessArgs(test.args, test.port)
+			if diff := cmp.Diff(test.want, got); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
-func TestLaunchHarnessCmdValidationAndFailure(t *testing.T) {
+func TestPickFreePort(t *testing.T) {
 	port, err := pickFreePort()
-	if err != nil || port <= 0 {
-		t.Fatalf("pickFreePort failed: port=%d err=%v", port, err)
+	if err != nil {
+		t.Fatalf("pickFreePort(): %v", err)
 	}
-	if _, _, _, err := launchHarnessCmd(context.Background(), "", nil); err == nil {
-		t.Fatal("expected error for empty harness command")
+	if port <= 0 {
+		t.Errorf("pickFreePort() = %d, want > 0", port)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+}
+
+func TestLaunchHarnessCmd_EmptyCommand(t *testing.T) {
+	if _, _, _, err := launchHarnessCmd(t.Context(), "", nil); err == nil {
+		t.Errorf("launchHarnessCmd(empty) = nil, want error")
+	}
+}
+
+func TestLaunchHarnessCmd_ExitsImmediately(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
 	defer cancel()
 	if _, _, _, err := launchHarnessCmd(ctx, "false", nil); err == nil {
-		t.Fatal("expected readiness failure when command exits immediately")
+		t.Errorf("launchHarnessCmd(false) = nil, want readiness error")
 	}
 }

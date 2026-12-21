@@ -23,34 +23,34 @@ import (
 
 func TestScenarioBuilderHelpers(t *testing.T) {
 	if strKey("T", "n").Path[0].GetName() != "n" || intKey("T", 5).Path[0].GetId() != 5 {
-		t.Fatal("strKey/intKey mismatch")
+		t.Error("strKey/intKey mismatch")
 	}
 	if incompleteKey("T").Kind != harnesspb.KeyKind_KEY_KIND_INCOMPLETE {
-		t.Fatal("incompleteKey mismatch")
+		t.Error("incompleteKey mismatch")
 	}
 	if nsStrKey("ns", "T", "n").PartitionId.NamespaceId != "ns" {
-		t.Fatal("nsStrKey mismatch")
+		t.Error("nsStrKey mismatch")
 	}
 	if absStrKey("p", "db", "ns", "T", "n").PartitionId.DatabaseId != "db" || absIntKey("p", "", "", "T", 9).Path[0].GetId() != 9 {
-		t.Fatal("abs key helper mismatch")
+		t.Error("abs key helper mismatch")
 	}
 	if strVal("a").GetStringValue() != "a" || intVal(2).GetIntegerValue() != 2 || !boolVal(true).GetBooleanValue() || dblVal(1.5).GetDoubleValue() != 1.5 || !nullVal().GetIsNull() || keyVal(strKey("T", "k")).GetKeyValue() == nil {
-		t.Fatal("value helper mismatch")
+		t.Error("value helper mismatch")
 	}
 	f := andFilter(orFilter(propFilter("a", harnesspb.PropertyFilterOp_PROPERTY_FILTER_OP_EQUAL, intVal(1))))
 	if len(f.GetCompositeFilter().Filters) != 1 {
-		t.Fatal("filter helper mismatch")
+		t.Error("filter helper mismatch")
 	}
 	if resp := noMoreResultsResp(&pb.Entity{}); resp.Batch.MoreResults != pb.QueryResultBatch_NO_MORE_RESULTS {
-		t.Fatal("noMoreResultsResp mismatch")
+		t.Error("noMoreResultsResp mismatch")
 	}
 	if *int32Ptr(7) != 7 || *int64Ptr(9) != 9 {
-		t.Fatal("ptr helper mismatch")
+		t.Error("ptr helper mismatch")
 	}
 	if em := samplePlanMetrics(false); em.GetPlanSummary() == nil || em.GetExecutionStats() != nil {
-		t.Fatal("samplePlanMetrics(false) mismatch")
+		t.Error("samplePlanMetrics(false) mismatch")
 	}
 	if em := samplePlanMetrics(true); em.GetPlanSummary() == nil || em.GetExecutionStats().GetResultsReturned() != 2 {
-		t.Fatal("samplePlanMetrics(true) mismatch")
+		t.Error("samplePlanMetrics(true) mismatch")
 	}
 }

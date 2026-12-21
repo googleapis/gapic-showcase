@@ -55,8 +55,7 @@ func toRefClientError(err error) *harnesspb.ClientError {
 	if err == nil {
 		return nil
 	}
-	var rk *refKindError
-	if errors.As(err, &rk) {
+	if rk, ok := errors.AsType[*refKindError](err); ok {
 		return &harnesspb.ClientError{
 			Kind:       rk.kind,
 			RpcCode:    rk.rpcCode,
@@ -419,7 +418,7 @@ func parseRESTServiceError(httpCode int, body []byte) error {
 	if stCode := restErr.GetError().GetStatus(); stCode != 0 {
 		rpcCode = harnesspb.RpcCode(stCode)
 	} else {
-		rpcCode = restStatusToRpcCode("", httpCode)
+		rpcCode = restStatusToRpcCode(httpCode)
 	}
 	hs := int32(httpCode)
 	rk := &refKindError{
@@ -441,7 +440,7 @@ func parseRESTServiceError(httpCode int, body []byte) error {
 	return rk
 }
 
-func restStatusToRpcCode(_ string, httpCode int) harnesspb.RpcCode {
+func restStatusToRpcCode(httpCode int) harnesspb.RpcCode {
 	switch httpCode {
 	case http.StatusBadRequest:
 		return harnesspb.RpcCode_RPC_CODE_INVALID_ARGUMENT
@@ -461,8 +460,7 @@ func isRetryableServiceErr(err error) bool {
 	if st, ok := status.FromError(err); ok {
 		return st.Code() == codes.Unavailable
 	}
-	var rk *refKindError
-	if errors.As(err, &rk) && rk.rpcCode != nil {
+	if rk, ok := errors.AsType[*refKindError](err); ok && rk.rpcCode != nil {
 		return *rk.rpcCode == harnesspb.RpcCode_RPC_CODE_UNAVAILABLE
 	}
 	return false

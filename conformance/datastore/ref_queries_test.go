@@ -32,7 +32,7 @@ func (s *referenceHarnessServer) RunQuery(ctx context.Context, req *harnesspb.Ru
 	}
 	return refExecQuery(ctx, c, req.NamespaceId, req.GetStructuredQuery(), req.GetGqlQuery(), req.ReadSpec,
 		req.PropertyMask, req.ExplainOptions, req.RequestOptions, req.StopAfterItems,
-		req.CheckExplainBeforeDone, req.RoundTripUpsertResults, req.CheckAfterTerminalError, nil, nil, nil)
+		req.CheckExplainBeforeDone, req.RoundTripUpsertResults, req.CheckAfterTerminalError, nil, nil)
 }
 
 func (s *referenceHarnessServer) RunAggregationQuery(ctx context.Context, req *harnesspb.RunAggregationQueryHarnessRequest) (*harnesspb.RunAggregationQueryHarnessResponse, error) {
@@ -41,7 +41,7 @@ func (s *referenceHarnessServer) RunAggregationQuery(ctx context.Context, req *h
 		return nil, err
 	}
 	return refExecAggregation(ctx, c, req.NamespaceId, req.GetStructuredQuery(), req.GetGqlQuery(), req.Aggregations,
-		req.ReadSpec, req.ExplainOptions, req.RequestOptions, nil, nil, nil)
+		req.ReadSpec, req.ExplainOptions, req.RequestOptions, nil, nil)
 }
 
 func refExecQuery(
@@ -60,7 +60,6 @@ func refExecQuery(
 	checkAfterTerminalErr bool,
 	txState *refTxReadState,
 	policyOverride *harnesspb.ClientPolicySpec,
-	_ *pb.PartitionId,
 ) (*harnesspb.RunQueryHarnessResponse, error) {
 	var curSQ *pb.Query
 	var curGQ *pb.GqlQuery
@@ -229,7 +228,6 @@ func refExecAggregation(
 	ro *harnesspb.RequestOptionsSpec,
 	txState *refTxReadState,
 	policyOverride *harnesspb.ClientPolicySpec,
-	_ *pb.PartitionId,
 ) (*harnesspb.RunAggregationQueryHarnessResponse, error) {
 	readOpts, singleRPC := refTxOrReadOptions(rs, txState)
 	aqReq := &pb.RunAggregationQueryRequest{

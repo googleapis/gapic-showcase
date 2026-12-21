@@ -16,6 +16,7 @@ package datastore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	pb "cloud.google.com/go/datastore/apiv1/datastorepb"
@@ -61,7 +62,7 @@ func (s *referenceHarnessServer) ReserveIds(ctx context.Context, req *harnesspb.
 	if req.SequentialCount > 0 {
 		start := refResolveKey(c, req.SequentialStartKey, req.NamespaceId)
 		if start == nil || len(start.Path) == 0 {
-			return &harnesspb.ReserveIdsHarnessResponse{Error: toRefClientError(fmt.Errorf("sequential_start_key required"))}, nil
+			return &harnesspb.ReserveIdsHarnessResponse{Error: toRefClientError(errors.New("sequential_start_key required"))}, nil
 		}
 		baseID := start.Path[len(start.Path)-1].GetId()
 		for i := int64(0); i < req.SequentialCount; i++ {

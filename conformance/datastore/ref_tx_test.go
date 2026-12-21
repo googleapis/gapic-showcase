@@ -201,7 +201,7 @@ func (s *referenceHarnessServer) runRefTxAttempt(
 			stepResults = append(stepResults, &harnesspb.TransactionStepResult{Result: &harnesspb.TransactionStepResult_GetMultiResult{GetMultiResult: &harnesspb.GetMultiHarnessResponse{Results: found}}})
 
 		case *harnesspb.TransactionStep_RunQuery:
-			qResp, err := refExecQuery(ctx, c, st.RunQuery.NamespaceId, st.RunQuery.GetStructuredQuery(), st.RunQuery.GetGqlQuery(), nil, st.RunQuery.PropertyMask, st.RunQuery.ExplainOptions, nil, st.RunQuery.StopAfterItems, false, false, false, txState, req.Policy, nil)
+			qResp, err := refExecQuery(ctx, c, st.RunQuery.NamespaceId, st.RunQuery.GetStructuredQuery(), st.RunQuery.GetGqlQuery(), nil, st.RunQuery.PropertyMask, st.RunQuery.ExplainOptions, nil, st.RunQuery.StopAfterItems, false, false, false, txState, req.Policy)
 			if err != nil {
 				return &harnesspb.RunInTransactionHarnessResponse{CallbackAttempts: attempt, Error: toRefClientError(err)}, nil
 			}
@@ -215,7 +215,7 @@ func (s *referenceHarnessServer) runRefTxAttempt(
 			stepResults = append(stepResults, &harnesspb.TransactionStepResult{Result: &harnesspb.TransactionStepResult_RunQueryResult{RunQueryResult: qResp}})
 
 		case *harnesspb.TransactionStep_RunAggregationQuery:
-			aResp, err := refExecAggregation(ctx, c, st.RunAggregationQuery.NamespaceId, st.RunAggregationQuery.GetStructuredQuery(), st.RunAggregationQuery.GetGqlQuery(), st.RunAggregationQuery.Aggregations, nil, st.RunAggregationQuery.ExplainOptions, nil, txState, req.Policy, nil)
+			aResp, err := refExecAggregation(ctx, c, st.RunAggregationQuery.NamespaceId, st.RunAggregationQuery.GetStructuredQuery(), st.RunAggregationQuery.GetGqlQuery(), st.RunAggregationQuery.Aggregations, nil, st.RunAggregationQuery.ExplainOptions, nil, txState, req.Policy)
 			if err != nil {
 				return &harnesspb.RunInTransactionHarnessResponse{CallbackAttempts: attempt, Error: toRefClientError(err)}, nil
 			}
@@ -248,7 +248,6 @@ func (s *referenceHarnessServer) runRefTxAttempt(
 			var firstErr error
 			var errMu sync.Mutex
 			for i := startIdx; i < len(st.ParallelReads.Keys); i++ {
-				i := i
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
@@ -394,8 +393,7 @@ func isAbortedTxErr(err error) bool {
 	if st, ok := status.FromError(err); ok {
 		return st.Code() == codes.Aborted
 	}
-	var rk *refKindError
-	if errors.As(err, &rk) && rk.rpcCode != nil {
+	if rk, ok := errors.AsType[*refKindError](err); ok && rk.rpcCode != nil {
 		return *rk.rpcCode == harnesspb.RpcCode_RPC_CODE_ABORTED
 	}
 	return false

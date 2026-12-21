@@ -27,6 +27,60 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+func TestRunSingleScenarioIsolationAndVerbose(t *testing.T) {
+	srv := &stubRunnerHarness{}
+	sc := Scenario{
+		Name: "S1", Category: "headers", SpecRef: "§3.1",
+		Run: func(ctx context.Context, env *ScenarioEnv) error {
+			env.Server.Expect(Expectation{Method: "ReserveIds", Resp: &pb.ReserveIdsResponse{}})
+			_, cleanup, err := env.NewClient(ctx, "p1", "", "")
+			if err != nil {
+				return err
+			}
+			cleanup()
+			return nil
+		},
+	}
+
+	cfg := SuiteConfig{Timeout: 5 * time.Second, Verbose: true}
+	o1 := runSingleScenario(t.Context(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	if o1.Status != "PASS" || len(o1.ObservedRPCs) != 1 || o1.ObservedRPCs[0].Method != "ReserveIds" {
+		t.Errorf("first run: got %+v, want PASS with 1 ReserveIds ObservedRPC", o1)
+	}
+	// Second run gets a fresh SimServer with a distinct endpoint and triggers codes.Unimplemented.
+	o2 := runSingleScenario(t.Context(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	if o2.Status != "SKIP" {
+		t.Errorf("second run (non-strict): got status %q (%+v), want SKIP", o2.Status, o2)
+	}
+	if len(srv.endpoints) != 2 || srv.endpoints[0] == srv.endpoints[1] {
+		t.Errorf("endpoints = %v, want 2 distinct per-scenario endpoints", srv.endpoints)
+	}
+
+	cfg.Strict = true
+	o3 := runSingleScenario(t.Context(), cfg, srv, func() string { return "panic trace" }, harnesspb.Transport_TRANSPORT_GRPC, sc)
+	if o3.Status != "FAIL" || o3.HarnessStderr != "panic trace" {
+		t.Errorf("third run (strict): got %+v, want FAIL with stderr %q", o3, "panic trace")
+	}
+}
+
+func TestRunSuiteValidation(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		cfg  SuiteConfig
+	}{
+		{name: "no_target", cfg: SuiteConfig{}},
+		{name: "both_addr_and_cmd", cfg: SuiteConfig{HarnessAddr: "127.0.0.1:1", HarnessCmd: "echo"}},
+		{name: "args_without_cmd", cfg: SuiteConfig{HarnessAddr: "127.0.0.1:1", HarnessArgs: []string{"--flag"}}},
+		{name: "invalid_run_regex", cfg: SuiteConfig{HarnessAddr: "127.0.0.1:1", RunPattern: "["}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := RunSuite(t.Context(), test.cfg); err == nil {
+				t.Errorf("RunSuite(%+v) = nil, want error", test.cfg)
+			}
+		})
+	}
+}
+
 type stubRunnerHarness struct {
 	harnesspb.DatastoreHarnessClient
 	endpoints []string
@@ -48,55 +102,4 @@ func (s *stubRunnerHarness) CreateClient(ctx context.Context, req *harnesspb.Cre
 
 func (s *stubRunnerHarness) CloseClient(context.Context, *harnesspb.CloseClientRequest, ...grpc.CallOption) (*harnesspb.CloseClientResponse, error) {
 	return &harnesspb.CloseClientResponse{}, nil
-}
-
-func TestRunSingleScenarioIsolationAndVerbose(t *testing.T) {
-	srv := &stubRunnerHarness{}
-	sc := Scenario{
-		Name: "S1", Category: "headers", SpecRef: "§3.1",
-		Run: func(ctx context.Context, env *ScenarioEnv) error {
-			env.Server.Expect(Expectation{Method: "ReserveIds", Resp: &pb.ReserveIdsResponse{}})
-			_, cleanup, err := env.NewClient(ctx, "p1", "", "")
-			if err != nil {
-				return err
-			}
-			cleanup()
-			return nil
-		},
-	}
-
-	cfg := SuiteConfig{Timeout: 5 * time.Second, Verbose: true}
-	o1 := runSingleScenario(context.Background(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
-	if o1.Status != "PASS" || len(o1.ObservedRPCs) != 1 || o1.ObservedRPCs[0].Method != "ReserveIds" {
-		t.Fatalf("expected PASS with 1 ObservedRPC, got %+v", o1)
-	}
-	// Second run gets a fresh SimServer with a distinct endpoint and triggers codes.Unimplemented.
-	o2 := runSingleScenario(context.Background(), cfg, srv, nil, harnesspb.Transport_TRANSPORT_GRPC, sc)
-	if o2.Status != "SKIP" {
-		t.Fatalf("expected codes.Unimplemented to SKIP when non-strict, got %+v", o2)
-	}
-	if len(srv.endpoints) != 2 || srv.endpoints[0] == srv.endpoints[1] {
-		t.Fatalf("expected distinct per-scenario endpoints, got %v", srv.endpoints)
-	}
-
-	cfg.Strict = true
-	o3 := runSingleScenario(context.Background(), cfg, srv, func() string { return "panic trace" }, harnesspb.Transport_TRANSPORT_GRPC, sc)
-	if o3.Status != "FAIL" || o3.HarnessStderr != "panic trace" {
-		t.Fatalf("expected codes.Unimplemented to FAIL with stderr under --strict, got %+v", o3)
-	}
-}
-
-func TestRunSuiteValidation(t *testing.T) {
-	if _, err := RunSuite(context.Background(), SuiteConfig{}); err == nil {
-		t.Fatal("expected error when both HarnessAddr and HarnessCmd are empty")
-	}
-	if _, err := RunSuite(context.Background(), SuiteConfig{HarnessAddr: "127.0.0.1:1", HarnessCmd: "echo"}); err == nil {
-		t.Fatal("expected error when both HarnessAddr and HarnessCmd are set")
-	}
-	if _, err := RunSuite(context.Background(), SuiteConfig{HarnessAddr: "127.0.0.1:1", HarnessArgs: []string{"--flag"}}); err == nil {
-		t.Fatal("expected error when HarnessArgs is set without HarnessCmd")
-	}
-	if _, err := RunSuite(context.Background(), SuiteConfig{HarnessAddr: "127.0.0.1:1", RunPattern: "["}); err == nil {
-		t.Fatal("expected error on invalid --run regex")
-	}
 }
