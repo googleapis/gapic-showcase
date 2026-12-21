@@ -24,48 +24,43 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 )
 
-func TestGqlQueryToPB(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		in   *harnesspb.GqlQuerySpec
-		want *pb.GqlQuery
-	}{
-		{name: "nil", in: nil, want: nil},
-		{
-			name: "empty",
-			in:   &harnesspb.GqlQuerySpec{},
-			want: &pb.GqlQuery{NamedBindings: map[string]*pb.GqlQueryParameter{}},
+func TestGqlQueryToPB_Nil(t *testing.T) {
+	if got := gqlQueryToPB(nil); got != nil {
+		t.Errorf("gqlQueryToPB(nil) = %v, want nil", got)
+	}
+}
+
+func TestGqlQueryToPB_Empty(t *testing.T) {
+	want := &pb.GqlQuery{NamedBindings: map[string]*pb.GqlQueryParameter{}}
+	got := gqlQueryToPB(&harnesspb.GqlQuerySpec{})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestGqlQueryToPB_Bindings(t *testing.T) {
+	want := &pb.GqlQuery{
+		QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
+		AllowLiterals: true,
+		NamedBindings: map[string]*pb.GqlQueryParameter{
+			"done": {ParameterType: &pb.GqlQueryParameter_Value{Value: &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: true}}}},
 		},
-		{
-			name: "bindings",
-			in: &harnesspb.GqlQuerySpec{
-				QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
-				AllowLiterals: true,
-				NamedBindings: map[string]*harnesspb.GqlBindingSpec{
-					"done": {BindingType: &harnesspb.GqlBindingSpec_Value{Value: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}}},
-				},
-				PositionalBindings: []*harnesspb.GqlBindingSpec{
-					{BindingType: &harnesspb.GqlBindingSpec_Cursor{Cursor: []byte("cur-1")}},
-				},
-			},
-			want: &pb.GqlQuery{
-				QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
-				AllowLiterals: true,
-				NamedBindings: map[string]*pb.GqlQueryParameter{
-					"done": {ParameterType: &pb.GqlQueryParameter_Value{Value: &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: true}}}},
-				},
-				PositionalBindings: []*pb.GqlQueryParameter{
-					{ParameterType: &pb.GqlQueryParameter_Cursor{Cursor: []byte("cur-1")}},
-				},
-			},
+		PositionalBindings: []*pb.GqlQueryParameter{
+			{ParameterType: &pb.GqlQueryParameter_Cursor{Cursor: []byte("cur-1")}},
 		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			got := gqlQueryToPB(test.in)
-			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
-				t.Errorf("mismatch (-want +got):\n%s", diff)
-			}
-		})
+	}
+	got := gqlQueryToPB(&harnesspb.GqlQuerySpec{
+		QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
+		AllowLiterals: true,
+		NamedBindings: map[string]*harnesspb.GqlBindingSpec{
+			"done": {BindingType: &harnesspb.GqlBindingSpec_Value{Value: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}}},
+		},
+		PositionalBindings: []*harnesspb.GqlBindingSpec{
+			{BindingType: &harnesspb.GqlBindingSpec_Cursor{Cursor: []byte("cur-1")}},
+		},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
 
