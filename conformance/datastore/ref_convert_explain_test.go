@@ -26,44 +26,42 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func TestExplainMetricsFromPB(t *testing.T) {
+func TestExplainMetricsFromPB_Nil(t *testing.T) {
+	if got := explainMetricsFromPB(nil); got != nil {
+		t.Errorf("explainMetricsFromPB(nil) = %v, want nil", got)
+	}
+}
+
+func TestExplainMetricsFromPB_Empty(t *testing.T) {
+	got := explainMetricsFromPB(&pb.ExplainMetrics{})
+	if diff := cmp.Diff(&harnesspb.ExplainMetricsView{}, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestExplainMetricsFromPB_Populated(t *testing.T) {
 	idx := &structpb.Struct{Fields: map[string]*structpb.Value{"query_scope": structpb.NewStringValue("Collection group")}}
 	dbg := &structpb.Struct{Fields: map[string]*structpb.Value{"documents_scanned": structpb.NewNumberValue(5)}}
-	for _, test := range []struct {
-		name string
-		in   *pb.ExplainMetrics
-		want *harnesspb.ExplainMetricsView
-	}{
-		{name: "nil", in: nil, want: nil},
-		{name: "empty", in: &pb.ExplainMetrics{}, want: &harnesspb.ExplainMetricsView{}},
-		{
-			name: "populated",
-			in: &pb.ExplainMetrics{
-				PlanSummary: &pb.PlanSummary{IndexesUsed: []*structpb.Struct{idx}},
-				ExecutionStats: &pb.ExecutionStats{
-					ResultsReturned:   3,
-					ExecutionDuration: durationpb.New(12 * time.Millisecond),
-					ReadOperations:    4,
-					DebugStats:        dbg,
-				},
-			},
-			want: &harnesspb.ExplainMetricsView{
-				PlanSummary: &harnesspb.PlanSummaryView{IndexesUsed: []*structpb.Struct{idx}},
-				ExecutionStats: &harnesspb.ExecutionStatsView{
-					ResultsReturned:   3,
-					ExecutionDuration: durationpb.New(12 * time.Millisecond),
-					ReadOperations:    4,
-					DebugStats:        dbg,
-				},
-			},
+	want := &harnesspb.ExplainMetricsView{
+		PlanSummary: &harnesspb.PlanSummaryView{IndexesUsed: []*structpb.Struct{idx}},
+		ExecutionStats: &harnesspb.ExecutionStatsView{
+			ResultsReturned:   3,
+			ExecutionDuration: durationpb.New(12 * time.Millisecond),
+			ReadOperations:    4,
+			DebugStats:        dbg,
 		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			got := explainMetricsFromPB(test.in)
-			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
-				t.Errorf("mismatch (-want +got):\n%s", diff)
-			}
-		})
+	}
+	got := explainMetricsFromPB(&pb.ExplainMetrics{
+		PlanSummary: &pb.PlanSummary{IndexesUsed: []*structpb.Struct{idx}},
+		ExecutionStats: &pb.ExecutionStats{
+			ResultsReturned:   3,
+			ExecutionDuration: durationpb.New(12 * time.Millisecond),
+			ReadOperations:    4,
+			DebugStats:        dbg,
+		},
+	})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
 
