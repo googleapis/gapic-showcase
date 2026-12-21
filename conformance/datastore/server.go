@@ -16,8 +16,10 @@ package datastore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"sync"
 
 	pb "cloud.google.com/go/datastore/apiv1/datastorepb"
@@ -31,7 +33,9 @@ type simServer struct {
 	*expectQueue
 
 	grpcLis    net.Listener
+	httpLis    net.Listener
 	grpcServer *grpc.Server
+	httpServer *http.Server
 	wg         sync.WaitGroup
 }
 
@@ -40,14 +44,33 @@ func newSimServer() (*simServer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("listen gRPC: %w", err)
 	}
+	httpLis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		_ = grpcLis.Close()
+		return nil, fmt.Errorf("listen HTTP: %w", err)
+	}
+
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
 	s := &simServer{
 		expectQueue: newExpectQueue(),
 		grpcLis:     grpcLis,
+		httpLis:     httpLis,
 		grpcServer:  grpc.NewServer(),
 	}
 	pb.RegisterDatastoreServer(s.grpcServer, s)
+	s.httpServer = &http.Server{
+		Handler:   http.HandlerFunc(s.serveHTTP),
+		Protocols: &protocols,
+	}
+
 	s.wg.Go(func() {
 		_ = s.grpcServer.Serve(grpcLis)
+	})
+	s.wg.Go(func() {
+		_ = s.httpServer.Serve(httpLis)
 	})
 	return s, nil
 }
@@ -56,19 +79,28 @@ func (s *simServer) grpcAddr() string {
 	return s.grpcLis.Addr().String()
 }
 
+func (s *simServer) httpAddr() string {
+	return s.httpLis.Addr().String()
+}
+
 func (s *simServer) addr() string {
 	return s.grpcAddr()
 }
 
-func (s *simServer) addrFor(_ harnesspb.Transport) string {
+func (s *simServer) addrFor(tr harnesspb.Transport) string {
+	if tr == harnesspb.Transport_TRANSPORT_HTTP_JSON {
+		return s.httpAddr()
+	}
 	return s.grpcAddr()
 }
 
 func (s *simServer) close() error {
 	s.grpcServer.Stop()
-	err := s.grpcLis.Close()
+	errHTTP := s.httpServer.Close()
+	errGLis := s.grpcLis.Close()
+	errHLis := s.httpLis.Close()
 	s.wg.Wait()
-	return err
+	return errors.Join(errHTTP, errGLis, errHLis)
 }
 
 // Lookup implements pb.DatastoreServer.
