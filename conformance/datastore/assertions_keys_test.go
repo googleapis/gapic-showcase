@@ -21,118 +21,114 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-func TestAssertKeyHelpers(t *testing.T) {
-	wire := &pb.Key{
-		PartitionId: &pb.PartitionId{ProjectId: "p1", DatabaseId: "db1", NamespaceId: "ns1"},
-		Path:        []*pb.Key_PathElement{{Kind: "Task", IdType: &pb.Key_PathElement_Name{Name: "t1"}}},
+func TestAssertWireKeyMatches(t *testing.T) {
+	if gotErr := assertWireKeyMatches(sampleWireKey(), sampleKeySpec(), "p1", "db1"); gotErr != nil {
+		t.Errorf("assertWireKeyMatches() = %v, want nil", gotErr)
 	}
-	want := &harnesspb.KeySpec{
-		Kind:        harnesspb.KeyKind_KEY_KIND_ABSOLUTE,
-		PartitionId: &harnesspb.PartitionSpec{ProjectId: "p1", DatabaseId: "db1", NamespaceId: "ns1"},
-		Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Name{Name: "t1"}}},
-	}
-
-	t.Run("wire_key_matches", func(t *testing.T) {
-		if err := assertWireKeyMatches(wire, want, "p1", "db1"); err != nil {
-			t.Errorf("assertWireKeyMatches() = %v, want nil", err)
-		}
-	})
-
-	t.Run("wire_key_exact_partition", func(t *testing.T) {
-		if err := assertWireKeyExactPartition(wire, want.Path, want.PartitionId); err != nil {
-			t.Errorf("assertWireKeyExactPartition() = %v, want nil", err)
-		}
-	})
-
-	t.Run("harness_key_equal_nil_and_empty", func(t *testing.T) {
-		if err := assertHarnessKeyEqual(nil, nil); err != nil {
-			t.Errorf("assertHarnessKeyEqual(nil, nil) = %v, want nil", err)
-		}
-		if err := assertHarnessKeyEqual(&harnesspb.KeySpec{}, &harnesspb.KeySpec{}); err != nil {
-			t.Errorf("assertHarnessKeyEqual(empty, empty) = %v, want nil", err)
-		}
-		if err := assertHarnessKeyEqual(want, want); err != nil {
-			t.Errorf("assertHarnessKeyEqual(want, want) = %v, want nil", err)
-		}
-	})
-
-	t.Run("harness_key_absolute_equal", func(t *testing.T) {
-		if err := assertHarnessKeyAbsoluteEqual(want, want); err != nil {
-			t.Errorf("assertHarnessKeyAbsoluteEqual() = %v, want nil", err)
-		}
-	})
 }
 
-func TestAssertKeyHelpers_Error(t *testing.T) {
-	wire := &pb.Key{
+func TestAssertWireKeyMatches_NilGot(t *testing.T) {
+	if gotErr := assertWireKeyMatches(nil, sampleKeySpec(), "p1", "db1"); gotErr == nil {
+		t.Error("assertWireKeyMatches(nil) = nil, want error")
+	}
+}
+
+func TestAssertWireKeyMatches_ProjectMismatch(t *testing.T) {
+	if gotErr := assertWireKeyMatches(sampleWireKey(), sampleKeySpec(), "other", "db1"); gotErr == nil {
+		t.Error("assertWireKeyMatches() = nil, want error")
+	}
+}
+
+func TestAssertWireKeyMatches_IncompleteIDMismatch(t *testing.T) {
+	want := &harnesspb.KeySpec{
+		PartitionId: sampleKeySpec().PartitionId,
+		Path:        []*harnesspb.PathElementSpec{{Kind: "Task"}},
+	}
+	if gotErr := assertWireKeyMatches(sampleWireKey(), want, "p1", "db1"); gotErr == nil {
+		t.Error("assertWireKeyMatches() = nil, want error")
+	}
+}
+
+func TestAssertWireKeyExactPartition(t *testing.T) {
+	want := sampleKeySpec()
+	if gotErr := assertWireKeyExactPartition(sampleWireKey(), want.Path, want.PartitionId); gotErr != nil {
+		t.Errorf("assertWireKeyExactPartition() = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertWireKeyExactPartition_Mismatch(t *testing.T) {
+	wantPart := &harnesspb.PartitionSpec{ProjectId: "other", DatabaseId: "db1", NamespaceId: "ns1"}
+	if gotErr := assertWireKeyExactPartition(sampleWireKey(), sampleKeySpec().Path, wantPart); gotErr == nil {
+		t.Error("assertWireKeyExactPartition() = nil, want error")
+	}
+}
+
+func TestAssertHarnessKeyEqual(t *testing.T) {
+	want := sampleKeySpec()
+	if gotErr := assertHarnessKeyEqual(nil, nil); gotErr != nil {
+		t.Errorf("assertHarnessKeyEqual(nil, nil) = %v, want nil", gotErr)
+	}
+	if gotErr := assertHarnessKeyEqual(&harnesspb.KeySpec{}, &harnesspb.KeySpec{}); gotErr != nil {
+		t.Errorf("assertHarnessKeyEqual(empty, empty) = %v, want nil", gotErr)
+	}
+	if gotErr := assertHarnessKeyEqual(want, want); gotErr != nil {
+		t.Errorf("assertHarnessKeyEqual(want, want) = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertHarnessKeyEqual_NilMismatch(t *testing.T) {
+	if gotErr := assertHarnessKeyEqual(nil, sampleKeySpec()); gotErr == nil {
+		t.Error("assertHarnessKeyEqual(nil, want) = nil, want error")
+	}
+}
+
+func TestAssertHarnessKeyEqual_PathMismatch(t *testing.T) {
+	got := sampleKeySpec()
+	want := &harnesspb.KeySpec{
+		PartitionId: got.PartitionId,
+		Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Id{Id: 42}}},
+	}
+	if gotErr := assertHarnessKeyEqual(got, want); gotErr == nil {
+		t.Error("assertHarnessKeyEqual() = nil, want error")
+	}
+}
+
+func TestAssertHarnessKeyAbsoluteEqual(t *testing.T) {
+	want := sampleKeySpec()
+	if gotErr := assertHarnessKeyAbsoluteEqual(want, want); gotErr != nil {
+		t.Errorf("assertHarnessKeyAbsoluteEqual() = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertHarnessKeyAbsoluteEqual_RejectsRelative(t *testing.T) {
+	want := sampleKeySpec()
+	got := &harnesspb.KeySpec{
+		Kind:        harnesspb.KeyKind_KEY_KIND_RELATIVE,
+		PartitionId: want.PartitionId,
+		Path:        want.Path,
+	}
+	if gotErr := assertHarnessKeyAbsoluteEqual(got, want); gotErr == nil {
+		t.Error("assertHarnessKeyAbsoluteEqual() = nil, want error")
+	}
+}
+
+func TestAssertHarnessKeyAbsoluteEqual_RejectsNil(t *testing.T) {
+	if gotErr := assertHarnessKeyAbsoluteEqual(nil, sampleKeySpec()); gotErr == nil {
+		t.Error("assertHarnessKeyAbsoluteEqual(nil, want) = nil, want error")
+	}
+}
+
+func sampleWireKey() *pb.Key {
+	return &pb.Key{
 		PartitionId: &pb.PartitionId{ProjectId: "p1", DatabaseId: "db1", NamespaceId: "ns1"},
 		Path:        []*pb.Key_PathElement{{Kind: "Task", IdType: &pb.Key_PathElement_Name{Name: "t1"}}},
 	}
-	want := &harnesspb.KeySpec{
+}
+
+func sampleKeySpec() *harnesspb.KeySpec {
+	return &harnesspb.KeySpec{
 		Kind:        harnesspb.KeyKind_KEY_KIND_ABSOLUTE,
 		PartitionId: &harnesspb.PartitionSpec{ProjectId: "p1", DatabaseId: "db1", NamespaceId: "ns1"},
 		Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Name{Name: "t1"}}},
-	}
-
-	for _, test := range []struct {
-		name string
-		fn   func() error
-	}{
-		{
-			name: "wire_key_nil_got",
-			fn:   func() error { return assertWireKeyMatches(nil, want, "p1", "db1") },
-		},
-		{
-			name: "wire_key_project_mismatch",
-			fn:   func() error { return assertWireKeyMatches(wire, want, "other", "db1") },
-		},
-		{
-			name: "wire_key_exact_partition_mismatch",
-			fn: func() error {
-				return assertWireKeyExactPartition(wire, want.Path, &harnesspb.PartitionSpec{ProjectId: "other", DatabaseId: "db1", NamespaceId: "ns1"})
-			},
-		},
-		{
-			name: "wire_key_incomplete_id_mismatch",
-			fn: func() error {
-				return assertWireKeyMatches(wire, &harnesspb.KeySpec{
-					PartitionId: want.PartitionId,
-					Path:        []*harnesspb.PathElementSpec{{Kind: "Task"}},
-				}, "p1", "db1")
-			},
-		},
-		{
-			name: "harness_key_equal_nil_mismatch",
-			fn:   func() error { return assertHarnessKeyEqual(nil, want) },
-		},
-		{
-			name: "harness_key_equal_path_mismatch",
-			fn: func() error {
-				return assertHarnessKeyEqual(want, &harnesspb.KeySpec{
-					PartitionId: want.PartitionId,
-					Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Id{Id: 42}}},
-				})
-			},
-		},
-		{
-			name: "harness_key_absolute_rejects_relative",
-			fn: func() error {
-				return assertHarnessKeyAbsoluteEqual(&harnesspb.KeySpec{
-					Kind:        harnesspb.KeyKind_KEY_KIND_RELATIVE,
-					PartitionId: want.PartitionId,
-					Path:        want.Path,
-				}, want)
-			},
-		},
-		{
-			name: "harness_key_absolute_rejects_nil",
-			fn:   func() error { return assertHarnessKeyAbsoluteEqual(nil, want) },
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			if err := test.fn(); err == nil {
-				t.Errorf("%s: got nil, want error", test.name)
-			}
-		})
 	}
 }
