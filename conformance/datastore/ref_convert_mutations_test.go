@@ -26,88 +26,186 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestMutationAndReadConverters(t *testing.T) {
-	t.Run("nil_inputs", func(t *testing.T) {
-		if got := readSpecToPB(nil); got != nil {
-			t.Errorf("readSpecToPB(nil) = %v, want nil", got)
-		}
-		if got := propertyMaskToPB(nil); got != nil {
-			t.Errorf("propertyMaskToPB(nil) = %v, want nil", got)
-		}
-		if got := propertyTransformToPB(nil); got != nil {
-			t.Errorf("propertyTransformToPB(nil) = %v, want nil", got)
-		}
-		if got := mutationSpecToPB(nil); got != nil {
-			t.Errorf("mutationSpecToPB(nil) = %v, want nil", got)
-		}
-	})
-
-	t.Run("empty_non_nil", func(t *testing.T) {
-		if diff := cmp.Diff(&pb.ReadOptions{}, readSpecToPB(&harnesspb.ReadSpec{}), protocmp.Transform()); diff != "" {
-			t.Errorf("readSpecToPB(empty) mismatch (-want +got):\n%s", diff)
-		}
-		if diff := cmp.Diff(&pb.PropertyMask{}, propertyMaskToPB(&harnesspb.PropertyMaskSpec{}), protocmp.Transform()); diff != "" {
-			t.Errorf("propertyMaskToPB(empty) mismatch (-want +got):\n%s", diff)
-		}
-		if diff := cmp.Diff(&pb.Mutation{}, mutationSpecToPB(&harnesspb.MutationSpec{}), protocmp.Transform()); diff != "" {
-			t.Errorf("mutationSpecToPB(empty) mismatch (-want +got):\n%s", diff)
-		}
-	})
-
-	t.Run("read_spec", func(t *testing.T) {
-		ts := timestamppb.New(time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC))
-		for _, test := range []struct {
-			name string
-			in   *harnesspb.ReadSpec
-			want *pb.ReadOptions
-		}{
-			{
-				name: "eventual",
-				in:   &harnesspb.ReadSpec{ReadConsistency: harnesspb.ReadConsistencySpec_READ_CONSISTENCY_EVENTUAL},
-				want: &pb.ReadOptions{ConsistencyType: &pb.ReadOptions_ReadConsistency_{ReadConsistency: pb.ReadOptions_EVENTUAL}},
-			},
-			{
-				name: "read_time",
-				in:   &harnesspb.ReadSpec{ReadTime: ts},
-				want: &pb.ReadOptions{ConsistencyType: &pb.ReadOptions_ReadTime{ReadTime: ts}},
-			},
-		} {
-			t.Run(test.name, func(t *testing.T) {
-				if diff := cmp.Diff(test.want, readSpecToPB(test.in), protocmp.Transform()); diff != "" {
-					t.Errorf("readSpecToPB() mismatch (-want +got):\n%s", diff)
-				}
-			})
-		}
-	})
-
-	t.Run("mutation_spec", func(t *testing.T) {
-		got := mutationSpecToPB(&harnesspb.MutationSpec{
-			Op:                         harnesspb.MutationOp_MUTATION_OP_UPDATE,
-			Entity:                     &harnesspb.EntitySpec{Key: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}}}},
-			PropertyMask:               &harnesspb.PropertyMaskSpec{Paths: []string{}},
-			BaseVersion:                new(int64(7)),
-			ConflictResolutionStrategy: harnesspb.ConflictResolutionStrategySpec_CONFLICT_RESOLUTION_STRATEGY_FAIL,
-			Transforms: []*harnesspb.PropertyTransformSpec{
-				{Property: "ts", TransformType: &harnesspb.PropertyTransformSpec_SetToServerValue{SetToServerValue: harnesspb.ServerValueSpec_SERVER_VALUE_REQUEST_TIME}},
-				{Property: "n", TransformType: &harnesspb.PropertyTransformSpec_Increment{Increment: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 2}}}},
-				{Property: "tags", TransformType: &harnesspb.PropertyTransformSpec_AppendMissingElements{AppendMissingElements: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "a"}}}}}},
-			},
+func TestReadSpecToPB(t *testing.T) {
+	ts := timestamppb.New(time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC))
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.ReadSpec
+		want *pb.ReadOptions
+	}{
+		{name: "nil", in: nil, want: nil},
+		{name: "empty", in: &harnesspb.ReadSpec{}, want: &pb.ReadOptions{}},
+		{
+			name: "strong",
+			in:   &harnesspb.ReadSpec{ReadConsistency: harnesspb.ReadConsistencySpec_READ_CONSISTENCY_STRONG},
+			want: &pb.ReadOptions{ConsistencyType: &pb.ReadOptions_ReadConsistency_{ReadConsistency: pb.ReadOptions_STRONG}},
+		},
+		{
+			name: "eventual",
+			in:   &harnesspb.ReadSpec{ReadConsistency: harnesspb.ReadConsistencySpec_READ_CONSISTENCY_EVENTUAL},
+			want: &pb.ReadOptions{ConsistencyType: &pb.ReadOptions_ReadConsistency_{ReadConsistency: pb.ReadOptions_EVENTUAL}},
+		},
+		{
+			name: "read_time",
+			in:   &harnesspb.ReadSpec{ReadTime: ts},
+			want: &pb.ReadOptions{ConsistencyType: &pb.ReadOptions_ReadTime{ReadTime: ts}},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := readSpecToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
 		})
-		want := &pb.Mutation{
-			Operation:                  &pb.Mutation_Update{Update: &pb.Entity{Key: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "K", IdType: &pb.Key_PathElement_Id{Id: 1}}}}, Properties: map[string]*pb.Value{}}},
-			PropertyMask:               &pb.PropertyMask{Paths: []string{}},
-			ConflictDetectionStrategy:  &pb.Mutation_BaseVersion{BaseVersion: 7},
-			ConflictResolutionStrategy: pb.Mutation_FAIL,
-			PropertyTransforms: []*pb.PropertyTransform{
-				{Property: "ts", TransformType: &pb.PropertyTransform_SetToServerValue{SetToServerValue: pb.PropertyTransform_REQUEST_TIME}},
-				{Property: "n", TransformType: &pb.PropertyTransform_Increment{Increment: &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 2}}}},
-				{Property: "tags", TransformType: &pb.PropertyTransform_AppendMissingElements{AppendMissingElements: &pb.ArrayValue{Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "a"}}}}}},
+	}
+}
+
+func TestPropertyMaskToPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.PropertyMaskSpec
+		want *pb.PropertyMask
+	}{
+		{name: "nil", in: nil, want: nil},
+		{name: "empty", in: &harnesspb.PropertyMaskSpec{}, want: &pb.PropertyMask{}},
+		{
+			name: "paths",
+			in:   &harnesspb.PropertyMaskSpec{Paths: []string{"title", "done"}},
+			want: &pb.PropertyMask{Paths: []string{"title", "done"}},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := propertyMaskToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestPropertyTransformToPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.PropertyTransformSpec
+		want *pb.PropertyTransform
+	}{
+		{name: "nil", in: nil, want: nil},
+		{name: "empty", in: &harnesspb.PropertyTransformSpec{}, want: &pb.PropertyTransform{}},
+		{
+			name: "set_to_server_value",
+			in:   &harnesspb.PropertyTransformSpec{Property: "ts", TransformType: &harnesspb.PropertyTransformSpec_SetToServerValue{SetToServerValue: harnesspb.ServerValueSpec_SERVER_VALUE_REQUEST_TIME}},
+			want: &pb.PropertyTransform{Property: "ts", TransformType: &pb.PropertyTransform_SetToServerValue{SetToServerValue: pb.PropertyTransform_REQUEST_TIME}},
+		},
+		{
+			name: "increment",
+			in:   &harnesspb.PropertyTransformSpec{Property: "n", TransformType: &harnesspb.PropertyTransformSpec_Increment{Increment: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 2}}}},
+			want: &pb.PropertyTransform{Property: "n", TransformType: &pb.PropertyTransform_Increment{Increment: &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 2}}}},
+		},
+		{
+			name: "maximum",
+			in:   &harnesspb.PropertyTransformSpec{Property: "hi", TransformType: &harnesspb.PropertyTransformSpec_Maximum{Maximum: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 10}}}},
+			want: &pb.PropertyTransform{Property: "hi", TransformType: &pb.PropertyTransform_Maximum{Maximum: &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 10}}}},
+		},
+		{
+			name: "minimum",
+			in:   &harnesspb.PropertyTransformSpec{Property: "lo", TransformType: &harnesspb.PropertyTransformSpec_Minimum{Minimum: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}}}},
+			want: &pb.PropertyTransform{Property: "lo", TransformType: &pb.PropertyTransform_Minimum{Minimum: &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 1}}}},
+		},
+		{
+			name: "append_missing_elements",
+			in:   &harnesspb.PropertyTransformSpec{Property: "tags", TransformType: &harnesspb.PropertyTransformSpec_AppendMissingElements{AppendMissingElements: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "a"}}}}}},
+			want: &pb.PropertyTransform{Property: "tags", TransformType: &pb.PropertyTransform_AppendMissingElements{AppendMissingElements: &pb.ArrayValue{Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "a"}}}}}},
+		},
+		{
+			name: "remove_all_from_array",
+			in:   &harnesspb.PropertyTransformSpec{Property: "tags", TransformType: &harnesspb.PropertyTransformSpec_RemoveAllFromArray{RemoveAllFromArray: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "b"}}}}}},
+			want: &pb.PropertyTransform{Property: "tags", TransformType: &pb.PropertyTransform_RemoveAllFromArray{RemoveAllFromArray: &pb.ArrayValue{Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "b"}}}}}},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := propertyTransformToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestMutationSpecToPB(t *testing.T) {
+	ts := timestamppb.New(time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC))
+	keySpec := &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}}}
+	keyPB := &pb.Key{Path: []*pb.Key_PathElement{{Kind: "K", IdType: &pb.Key_PathElement_Id{Id: 1}}}}
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.MutationSpec
+		want *pb.Mutation
+	}{
+		{name: "nil", in: nil, want: nil},
+		{name: "empty", in: &harnesspb.MutationSpec{}, want: &pb.Mutation{}},
+		{
+			name: "insert",
+			in: &harnesspb.MutationSpec{
+				Op:     harnesspb.MutationOp_MUTATION_OP_INSERT,
+				Entity: &harnesspb.EntitySpec{Key: keySpec},
 			},
-		}
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("mutationSpecToPB() mismatch (-want +got):\n%s", diff)
-		}
-	})
+			want: &pb.Mutation{
+				Operation: &pb.Mutation_Insert{Insert: &pb.Entity{Key: keyPB, Properties: map[string]*pb.Value{}}},
+			},
+		},
+		{
+			name: "upsert",
+			in: &harnesspb.MutationSpec{
+				Op:     harnesspb.MutationOp_MUTATION_OP_UPSERT,
+				Entity: &harnesspb.EntitySpec{Key: keySpec},
+			},
+			want: &pb.Mutation{
+				Operation: &pb.Mutation_Upsert{Upsert: &pb.Entity{Key: keyPB, Properties: map[string]*pb.Value{}}},
+			},
+		},
+		{
+			name: "update_with_base_version_and_transforms",
+			in: &harnesspb.MutationSpec{
+				Op:                         harnesspb.MutationOp_MUTATION_OP_UPDATE,
+				Entity:                     &harnesspb.EntitySpec{Key: keySpec},
+				PropertyMask:               &harnesspb.PropertyMaskSpec{Paths: []string{}},
+				BaseVersion:                new(int64(7)),
+				ConflictResolutionStrategy: harnesspb.ConflictResolutionStrategySpec_CONFLICT_RESOLUTION_STRATEGY_FAIL,
+				Transforms: []*harnesspb.PropertyTransformSpec{
+					{Property: "ts", TransformType: &harnesspb.PropertyTransformSpec_SetToServerValue{SetToServerValue: harnesspb.ServerValueSpec_SERVER_VALUE_REQUEST_TIME}},
+				},
+			},
+			want: &pb.Mutation{
+				Operation:                  &pb.Mutation_Update{Update: &pb.Entity{Key: keyPB, Properties: map[string]*pb.Value{}}},
+				PropertyMask:               &pb.PropertyMask{Paths: []string{}},
+				ConflictDetectionStrategy:  &pb.Mutation_BaseVersion{BaseVersion: 7},
+				ConflictResolutionStrategy: pb.Mutation_FAIL,
+				PropertyTransforms: []*pb.PropertyTransform{
+					{Property: "ts", TransformType: &pb.PropertyTransform_SetToServerValue{SetToServerValue: pb.PropertyTransform_REQUEST_TIME}},
+				},
+			},
+		},
+		{
+			name: "delete_with_update_time_and_server_value",
+			in: &harnesspb.MutationSpec{
+				Op:                         harnesspb.MutationOp_MUTATION_OP_DELETE,
+				DeleteKey:                  keySpec,
+				UpdateTime:                 ts,
+				ConflictResolutionStrategy: harnesspb.ConflictResolutionStrategySpec_CONFLICT_RESOLUTION_STRATEGY_SERVER_VALUE,
+			},
+			want: &pb.Mutation{
+				Operation:                  &pb.Mutation_Delete{Delete: keyPB},
+				ConflictDetectionStrategy:  &pb.Mutation_UpdateTime{UpdateTime: ts},
+				ConflictResolutionStrategy: pb.Mutation_SERVER_VALUE,
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := mutationSpecToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
 }
 
 func readSpecToPB(r *harnesspb.ReadSpec) *pb.ReadOptions {
