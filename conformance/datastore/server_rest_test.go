@@ -26,7 +26,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestSimServerREST(t *testing.T) {
+func TestSimServerREST_LookupAndCommit(t *testing.T) {
 	srv, err := newSimServer()
 	if err != nil {
 		t.Fatal(err)
@@ -39,65 +39,70 @@ func TestSimServerREST(t *testing.T) {
 	)
 	baseURL := "http://" + srv.addrFor(harnesspb.Transport_TRANSPORT_HTTP_JSON)
 
-	t.Run("lookup_and_commit", func(t *testing.T) {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/proj%2D1%3Alookup", bytes.NewBufferString(`{"databaseId":"db1"}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Header.Set("X-Goog-Api-Client", "gccl/1.0 rest/1.0")
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			t.Errorf("Lookup HTTP status = %d, want 200", resp.StatusCode)
-		}
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/proj%2D1%3Alookup", bytes.NewBufferString(`{"databaseId":"db1"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("X-Goog-Api-Client", "gccl/1.0 rest/1.0")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("Lookup HTTP status = %d, want 200", resp.StatusCode)
+	}
 
-		commitReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/proj-1:commit", bytes.NewBufferString(`{}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		commitReq.Header.Set("Content-Type", "application/json")
-		commitResp, err := http.DefaultClient.Do(commitReq)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = commitResp.Body.Close()
-		if commitResp.StatusCode != http.StatusConflict {
-			t.Errorf("ABORTED HTTP status = %d, want 409", commitResp.StatusCode)
-		}
+	commitReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/proj-1:commit", bytes.NewBufferString(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitReq.Header.Set("Content-Type", "application/json")
+	commitResp, err := http.DefaultClient.Do(commitReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = commitResp.Body.Close()
+	if commitResp.StatusCode != http.StatusConflict {
+		t.Errorf("ABORTED HTTP status = %d, want 409", commitResp.StatusCode)
+	}
 
-		calls := srv.recordedCalls()
-		if len(calls) != 2 {
-			t.Fatalf("len(calls) = %d, want 2", len(calls))
-		}
-		if calls[0].transport != harnesspb.Transport_TRANSPORT_HTTP_JSON {
-			t.Errorf("calls[0].transport = %v, want TRANSPORT_HTTP_JSON", calls[0].transport)
-		}
-		if got := calls[0].req.(*pb.LookupRequest).ProjectId; got != "proj-1" {
-			t.Errorf("backfilled project_id = %q, want %q", got, "proj-1")
-		}
-		if diff := cmp.Diff([]string{"gccl/1.0 rest/1.0"}, calls[0].metadata.Get("x-goog-api-client")); diff != "" {
-			t.Errorf("x-goog-api-client header mismatch (-want +got):\n%s", diff)
-		}
-	})
+	calls := srv.recordedCalls()
+	if len(calls) != 2 {
+		t.Fatalf("len(calls) = %d, want 2", len(calls))
+	}
+	if calls[0].transport != harnesspb.Transport_TRANSPORT_HTTP_JSON {
+		t.Errorf("calls[0].transport = %v, want TRANSPORT_HTTP_JSON", calls[0].transport)
+	}
+	if got := calls[0].req.(*pb.LookupRequest).ProjectId; got != "proj-1" {
+		t.Errorf("backfilled project_id = %q, want %q", got, "proj-1")
+	}
+	if diff := cmp.Diff([]string{"gccl/1.0 rest/1.0"}, calls[0].metadata.Get("x-goog-api-client")); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
 
-	t.Run("rejects_unknown_field", func(t *testing.T) {
-		badReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/p1:lookup", bytes.NewBufferString(`{"unknownField":1}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		badReq.Header.Set("Content-Type", "application/json")
-		badResp, err := http.DefaultClient.Do(badReq)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = badResp.Body.Close()
-		if badResp.StatusCode != http.StatusBadRequest {
-			t.Errorf("unknown field HTTP status = %d, want 400", badResp.StatusCode)
-		}
-	})
+func TestSimServerREST_RejectsUnknownField(t *testing.T) {
+	srv, err := newSimServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.close() })
+
+	baseURL := "http://" + srv.addrFor(harnesspb.Transport_TRANSPORT_HTTP_JSON)
+	badReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/v1/projects/p1:lookup", bytes.NewBufferString(`{"unknownField":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	badReq.Header.Set("Content-Type", "application/json")
+	badResp, err := http.DefaultClient.Do(badReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = badResp.Body.Close()
+	if badResp.StatusCode != http.StatusBadRequest {
+		t.Errorf("unknown field HTTP status = %d, want 400", badResp.StatusCode)
+	}
 }
 
 func TestSimServerRESTH2C(t *testing.T) {
