@@ -24,51 +24,62 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-func TestAggregationsAndMoreResultsConverters(t *testing.T) {
-	t.Run("aggregations_nil_and_empty", func(t *testing.T) {
-		if got := aggregationsToPB(nil); len(got) != 0 {
-			t.Errorf("aggregationsToPB(nil) = %v, want empty", got)
-		}
-		if got := aggregationsToPB([]*harnesspb.AggregationSpec{{Op: harnesspb.AggregationOp_AGGREGATION_OP_COUNT}}); len(got) != 1 {
-			t.Errorf("len(aggregationsToPB(empty_spec)) = %d, want 1", len(got))
-		}
-	})
-
-	t.Run("aggregations", func(t *testing.T) {
-		got := aggregationsToPB([]*harnesspb.AggregationSpec{
-			{Op: harnesspb.AggregationOp_AGGREGATION_OP_COUNT, Alias: "cnt", UpTo: new(int64(100))},
-			{Op: harnesspb.AggregationOp_AGGREGATION_OP_SUM, Alias: "total", Property: "score"},
-			{Op: harnesspb.AggregationOp_AGGREGATION_OP_AVG, Alias: "mean", Property: "score"},
+func TestAggregationsToPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   []*harnesspb.AggregationSpec
+		want []*pb.AggregationQuery_Aggregation
+	}{
+		{name: "nil", in: nil, want: []*pb.AggregationQuery_Aggregation{}},
+		{name: "empty", in: []*harnesspb.AggregationSpec{}, want: []*pb.AggregationQuery_Aggregation{}},
+		{
+			name: "count_without_up_to",
+			in:   []*harnesspb.AggregationSpec{{Op: harnesspb.AggregationOp_AGGREGATION_OP_COUNT}},
+			want: []*pb.AggregationQuery_Aggregation{{
+				Operator: &pb.AggregationQuery_Aggregation_Count_{Count: &pb.AggregationQuery_Aggregation_Count{}},
+			}},
+		},
+		{
+			name: "count_sum_avg",
+			in: []*harnesspb.AggregationSpec{
+				{Op: harnesspb.AggregationOp_AGGREGATION_OP_COUNT, Alias: "cnt", UpTo: new(int64(100))},
+				{Op: harnesspb.AggregationOp_AGGREGATION_OP_SUM, Alias: "total", Property: "score"},
+				{Op: harnesspb.AggregationOp_AGGREGATION_OP_AVG, Alias: "mean", Property: "score"},
+			},
+			want: []*pb.AggregationQuery_Aggregation{
+				{Alias: "cnt", Operator: &pb.AggregationQuery_Aggregation_Count_{Count: &pb.AggregationQuery_Aggregation_Count{UpTo: wrapperspb.Int64(100)}}},
+				{Alias: "total", Operator: &pb.AggregationQuery_Aggregation_Sum_{Sum: &pb.AggregationQuery_Aggregation_Sum{Property: &pb.PropertyReference{Name: "score"}}}},
+				{Alias: "mean", Operator: &pb.AggregationQuery_Aggregation_Avg_{Avg: &pb.AggregationQuery_Aggregation_Avg{Property: &pb.PropertyReference{Name: "score"}}}},
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := aggregationsToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
 		})
-		want := []*pb.AggregationQuery_Aggregation{
-			{Alias: "cnt", Operator: &pb.AggregationQuery_Aggregation_Count_{Count: &pb.AggregationQuery_Aggregation_Count{UpTo: wrapperspb.Int64(100)}}},
-			{Alias: "total", Operator: &pb.AggregationQuery_Aggregation_Sum_{Sum: &pb.AggregationQuery_Aggregation_Sum{Property: &pb.PropertyReference{Name: "score"}}}},
-			{Alias: "mean", Operator: &pb.AggregationQuery_Aggregation_Avg_{Avg: &pb.AggregationQuery_Aggregation_Avg{Property: &pb.PropertyReference{Name: "score"}}}},
-		}
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("aggregationsToPB() mismatch (-want +got):\n%s", diff)
-		}
-	})
+	}
+}
 
-	t.Run("more_results_type", func(t *testing.T) {
-		for _, test := range []struct {
-			name string
-			in   pb.QueryResultBatch_MoreResultsType
-			want harnesspb.MoreResultsTypeSpec
-		}{
-			{name: "not_finished", in: pb.QueryResultBatch_NOT_FINISHED, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_NOT_FINISHED},
-			{name: "after_limit", in: pb.QueryResultBatch_MORE_RESULTS_AFTER_LIMIT, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_LIMIT},
-			{name: "after_cursor", in: pb.QueryResultBatch_MORE_RESULTS_AFTER_CURSOR, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_CURSOR},
-			{name: "no_more_results", in: pb.QueryResultBatch_NO_MORE_RESULTS, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_NO_MORE_RESULTS},
-			{name: "unspecified", in: pb.QueryResultBatch_MORE_RESULTS_TYPE_UNSPECIFIED, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_UNSPECIFIED},
-		} {
-			t.Run(test.name, func(t *testing.T) {
-				if got := moreResultsTypeFromPB(test.in); got != test.want {
-					t.Errorf("moreResultsTypeFromPB(%v) = %v, want %v", test.in, got, test.want)
-				}
-			})
-		}
-	})
+func TestMoreResultsTypeFromPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   pb.QueryResultBatch_MoreResultsType
+		want harnesspb.MoreResultsTypeSpec
+	}{
+		{name: "not_finished", in: pb.QueryResultBatch_NOT_FINISHED, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_NOT_FINISHED},
+		{name: "after_limit", in: pb.QueryResultBatch_MORE_RESULTS_AFTER_LIMIT, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_LIMIT},
+		{name: "after_cursor", in: pb.QueryResultBatch_MORE_RESULTS_AFTER_CURSOR, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_MORE_RESULTS_AFTER_CURSOR},
+		{name: "no_more_results", in: pb.QueryResultBatch_NO_MORE_RESULTS, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_NO_MORE_RESULTS},
+		{name: "unspecified", in: pb.QueryResultBatch_MORE_RESULTS_TYPE_UNSPECIFIED, want: harnesspb.MoreResultsTypeSpec_MORE_RESULTS_TYPE_UNSPECIFIED},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := moreResultsTypeFromPB(test.in); got != test.want {
+				t.Errorf("moreResultsTypeFromPB(%v) = %v, want %v", test.in, got, test.want)
+			}
+		})
+	}
 }
 
 func aggregationsToPB(aggs []*harnesspb.AggregationSpec) []*pb.AggregationQuery_Aggregation {
