@@ -20,7 +20,55 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-func TestIDAllocationUnsupportedChecks(t *testing.T) {
+func TestAllocateIds_UnsupportedOptions(t *testing.T) {
+	srv, clientID := newIDTestClient(t)
+
+	for _, test := range []struct {
+		name string
+		req  *harnesspb.AllocateIdsHarnessRequest
+	}{
+		{name: "namespace_override", req: &harnesspb.AllocateIdsHarnessRequest{ClientId: clientID, NamespaceId: "ns1"}},
+		{name: "request_options", req: &harnesspb.AllocateIdsHarnessRequest{ClientId: clientID, RequestOptions: &harnesspb.RequestOptionsSpec{}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			resp, err := srv.AllocateIds(t.Context(), test.req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED
+			if got := resp.GetError().GetKind(); got != want {
+				t.Errorf("AllocateIds() error kind = %v, want %v (resp=%+v)", got, want, resp)
+			}
+		})
+	}
+}
+
+func TestReserveIds_UnsupportedOptions(t *testing.T) {
+	srv, clientID := newIDTestClient(t)
+
+	for _, test := range []struct {
+		name string
+		req  *harnesspb.ReserveIdsHarnessRequest
+	}{
+		{name: "namespace_override", req: &harnesspb.ReserveIdsHarnessRequest{ClientId: clientID, NamespaceId: "ns1"}},
+		{name: "request_options", req: &harnesspb.ReserveIdsHarnessRequest{ClientId: clientID, RequestOptions: &harnesspb.RequestOptionsSpec{}}},
+		{name: "sequential_count", req: &harnesspb.ReserveIdsHarnessRequest{ClientId: clientID, SequentialCount: 3}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			resp, err := srv.ReserveIds(t.Context(), test.req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED
+			if got := resp.GetError().GetKind(); got != want {
+				t.Errorf("ReserveIds() error kind = %v, want %v (resp=%+v)", got, want, resp)
+			}
+		})
+	}
+}
+
+func newIDTestClient(t *testing.T) (*Server, string) {
+	t.Helper()
 	srv := NewServer()
 	t.Cleanup(srv.Close)
 
@@ -33,60 +81,5 @@ func TestIDAllocationUnsupportedChecks(t *testing.T) {
 	if cr.ClientId == "" {
 		t.Fatalf("CreateClient() returned empty ClientId: %+v", cr)
 	}
-
-	t.Run("allocate_ids_unsupported", func(t *testing.T) {
-		for _, test := range []struct {
-			name string
-			req  *harnesspb.AllocateIdsHarnessRequest
-		}{
-			{
-				name: "namespace_override",
-				req:  &harnesspb.AllocateIdsHarnessRequest{ClientId: cr.ClientId, NamespaceId: "ns1"},
-			},
-			{
-				name: "request_options",
-				req:  &harnesspb.AllocateIdsHarnessRequest{ClientId: cr.ClientId, RequestOptions: &harnesspb.RequestOptionsSpec{}},
-			},
-		} {
-			t.Run(test.name, func(t *testing.T) {
-				resp, err := srv.AllocateIds(t.Context(), test.req)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if got := resp.GetError().GetKind(); got != harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED {
-					t.Errorf("AllocateIds() error kind = %v, want FEATURE_NOT_IMPLEMENTED (resp=%+v)", got, resp)
-				}
-			})
-		}
-	})
-
-	t.Run("reserve_ids_unsupported", func(t *testing.T) {
-		for _, test := range []struct {
-			name string
-			req  *harnesspb.ReserveIdsHarnessRequest
-		}{
-			{
-				name: "namespace_override",
-				req:  &harnesspb.ReserveIdsHarnessRequest{ClientId: cr.ClientId, NamespaceId: "ns1"},
-			},
-			{
-				name: "request_options",
-				req:  &harnesspb.ReserveIdsHarnessRequest{ClientId: cr.ClientId, RequestOptions: &harnesspb.RequestOptionsSpec{}},
-			},
-			{
-				name: "sequential_count",
-				req:  &harnesspb.ReserveIdsHarnessRequest{ClientId: cr.ClientId, SequentialCount: 3},
-			},
-		} {
-			t.Run(test.name, func(t *testing.T) {
-				resp, err := srv.ReserveIds(t.Context(), test.req)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if got := resp.GetError().GetKind(); got != harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED {
-					t.Errorf("ReserveIds() error kind = %v, want FEATURE_NOT_IMPLEMENTED (resp=%+v)", got, resp)
-				}
-			})
-		}
-	})
+	return srv, cr.ClientId
 }
