@@ -25,43 +25,76 @@ import (
 )
 
 func TestGqlQueryToPB(t *testing.T) {
-	t.Run("nil_and_empty", func(t *testing.T) {
-		if got := gqlQueryToPB(nil); got != nil {
-			t.Errorf("gqlQueryToPB(nil) = %v, want nil", got)
-		}
-		if got := gqlBindingToPB(nil); got != nil {
-			t.Errorf("gqlBindingToPB(nil) = %v, want nil", got)
-		}
-		if diff := cmp.Diff(&pb.GqlQuery{NamedBindings: map[string]*pb.GqlQueryParameter{}}, gqlQueryToPB(&harnesspb.GqlQuerySpec{}), protocmp.Transform()); diff != "" {
-			t.Errorf("gqlQueryToPB(empty) mismatch (-want +got):\n%s", diff)
-		}
-	})
-
-	t.Run("bindings", func(t *testing.T) {
-		got := gqlQueryToPB(&harnesspb.GqlQuerySpec{
-			QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
-			AllowLiterals: true,
-			NamedBindings: map[string]*harnesspb.GqlBindingSpec{
-				"done": {BindingType: &harnesspb.GqlBindingSpec_Value{Value: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}}},
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.GqlQuerySpec
+		want *pb.GqlQuery
+	}{
+		{name: "nil", in: nil, want: nil},
+		{
+			name: "empty",
+			in:   &harnesspb.GqlQuerySpec{},
+			want: &pb.GqlQuery{NamedBindings: map[string]*pb.GqlQueryParameter{}},
+		},
+		{
+			name: "bindings",
+			in: &harnesspb.GqlQuerySpec{
+				QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
+				AllowLiterals: true,
+				NamedBindings: map[string]*harnesspb.GqlBindingSpec{
+					"done": {BindingType: &harnesspb.GqlBindingSpec_Value{Value: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}}},
+				},
+				PositionalBindings: []*harnesspb.GqlBindingSpec{
+					{BindingType: &harnesspb.GqlBindingSpec_Cursor{Cursor: []byte("cur-1")}},
+				},
 			},
-			PositionalBindings: []*harnesspb.GqlBindingSpec{
-				{BindingType: &harnesspb.GqlBindingSpec_Cursor{Cursor: []byte("cur-1")}},
+			want: &pb.GqlQuery{
+				QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
+				AllowLiterals: true,
+				NamedBindings: map[string]*pb.GqlQueryParameter{
+					"done": {ParameterType: &pb.GqlQueryParameter_Value{Value: &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: true}}}},
+				},
+				PositionalBindings: []*pb.GqlQueryParameter{
+					{ParameterType: &pb.GqlQueryParameter_Cursor{Cursor: []byte("cur-1")}},
+				},
 			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := gqlQueryToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
 		})
-		want := &pb.GqlQuery{
-			QueryString:   "SELECT * FROM Task WHERE done = @done OFFSET @1",
-			AllowLiterals: true,
-			NamedBindings: map[string]*pb.GqlQueryParameter{
-				"done": {ParameterType: &pb.GqlQueryParameter_Value{Value: &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: true}}}},
-			},
-			PositionalBindings: []*pb.GqlQueryParameter{
-				{ParameterType: &pb.GqlQueryParameter_Cursor{Cursor: []byte("cur-1")}},
-			},
-		}
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("gqlQueryToPB() mismatch (-want +got):\n%s", diff)
-		}
-	})
+	}
+}
+
+func TestGqlBindingToPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   *harnesspb.GqlBindingSpec
+		want *pb.GqlQueryParameter
+	}{
+		{name: "nil", in: nil, want: nil},
+		{name: "empty", in: &harnesspb.GqlBindingSpec{}, want: &pb.GqlQueryParameter{}},
+		{
+			name: "value",
+			in:   &harnesspb.GqlBindingSpec{BindingType: &harnesspb.GqlBindingSpec_Value{Value: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "ok"}}}},
+			want: &pb.GqlQueryParameter{ParameterType: &pb.GqlQueryParameter_Value{Value: &pb.Value{ValueType: &pb.Value_StringValue{StringValue: "ok"}}}},
+		},
+		{
+			name: "cursor",
+			in:   &harnesspb.GqlBindingSpec{BindingType: &harnesspb.GqlBindingSpec_Cursor{Cursor: []byte("cur-1")}},
+			want: &pb.GqlQueryParameter{ParameterType: &pb.GqlQueryParameter_Cursor{Cursor: []byte("cur-1")}},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := gqlBindingToPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
 }
 
 func gqlQueryToPB(g *harnesspb.GqlQuerySpec) *pb.GqlQuery {
