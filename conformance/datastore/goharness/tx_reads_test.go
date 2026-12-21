@@ -21,55 +21,42 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-func TestTxReadHelpersForeignKeyRejection(t *testing.T) {
+func TestRunTxGet_ForeignKeyError(t *testing.T) {
 	entry := &clientEntry{projectID: "p1"}
-	foreign := &harnesspb.KeySpec{
+	if _, gotErr := runTxGet(entry, nil, &harnesspb.TxGetStep{Key: foreignKeySpec()}); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("runTxGet() err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
+
+func TestRunTxGetMulti_ForeignKeyError(t *testing.T) {
+	entry := &clientEntry{projectID: "p1"}
+	if _, gotErr := runTxGetMulti(entry, nil, []*harnesspb.KeySpec{foreignKeySpec()}); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("runTxGetMulti() err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
+
+func TestRunTxParallelReads_ForeignKeyError(t *testing.T) {
+	entry := &clientEntry{projectID: "p1"}
+	if _, gotErr := runTxParallelReads(entry, nil, []*harnesspb.KeySpec{foreignKeySpec()}); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("runTxParallelReads() err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
+
+func TestRunTxAggregationQuery_MultiKindError(t *testing.T) {
+	entry := &clientEntry{projectID: "p1"}
+	if _, gotErr := runTxAggregationQuery(t.Context(), entry, nil, &harnesspb.TxRunAggregationQueryStep{
+		BaseQuery: &harnesspb.TxRunAggregationQueryStep_StructuredQuery{
+			StructuredQuery: &harnesspb.StructuredQuerySpec{Kinds: []string{"A", "B"}},
+		},
+	}); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("runTxAggregationQuery() err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
+
+func foreignKeySpec() *harnesspb.KeySpec {
+	return &harnesspb.KeySpec{
 		Kind:        harnesspb.KeyKind_KEY_KIND_ABSOLUTE,
 		PartitionId: &harnesspb.PartitionSpec{ProjectId: "other"},
 		Path:        []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}},
-	}
-
-	for _, test := range []struct {
-		name string
-		call func() error
-	}{
-		{
-			name: "tx_get",
-			call: func() error {
-				_, err := runTxGet(entry, nil, &harnesspb.TxGetStep{Key: foreign})
-				return err
-			},
-		},
-		{
-			name: "tx_get_multi",
-			call: func() error {
-				_, err := runTxGetMulti(entry, nil, []*harnesspb.KeySpec{foreign})
-				return err
-			},
-		},
-		{
-			name: "tx_parallel_reads",
-			call: func() error {
-				_, err := runTxParallelReads(entry, nil, []*harnesspb.KeySpec{foreign})
-				return err
-			},
-		},
-		{
-			name: "tx_aggregation_query",
-			call: func() error {
-				_, err := runTxAggregationQuery(t.Context(), entry, nil, &harnesspb.TxRunAggregationQueryStep{
-					BaseQuery: &harnesspb.TxRunAggregationQueryStep_StructuredQuery{
-						StructuredQuery: &harnesspb.StructuredQuerySpec{Kinds: []string{"A", "B"}},
-					},
-				})
-				return err
-			},
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			if err := test.call(); !errors.Is(err, errFeatureNotImplemented) {
-				t.Errorf("%s err = %v, want %v", test.name, err, errFeatureNotImplemented)
-			}
-		})
 	}
 }
