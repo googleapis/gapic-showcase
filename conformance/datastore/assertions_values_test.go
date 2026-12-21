@@ -55,8 +55,8 @@ func TestAssertValueSpecEqual(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := assertValueSpecEqual(test.got, test.want); err != nil {
-				t.Errorf("assertValueSpecEqual() = %v, want nil", err)
+			if gotErr := assertValueSpecEqual(test.got, test.want); gotErr != nil {
+				t.Errorf("assertValueSpecEqual() = %v, want nil", gotErr)
 			}
 		})
 	}
@@ -82,69 +82,75 @@ func TestAssertValueSpecEqual_Error(t *testing.T) {
 			got:  &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_DoubleValue{DoubleValue: 1}},
 			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_DoubleValue{DoubleValue: math.NaN()}},
 		},
-		{
-			name: "array_element_mismatch",
-			got: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{
-				ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}}}},
-			}},
-			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{
-				ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 2}}}},
-			}},
-		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := assertValueSpecEqual(test.got, test.want); err == nil {
-				t.Errorf("%s: got nil, want error", test.name)
+			if gotErr := assertValueSpecEqual(test.got, test.want); gotErr == nil {
+				t.Error("assertValueSpecEqual() = nil, want error")
 			}
 		})
 	}
 }
 
+func TestAssertValueSpecEqual_ArrayElementMismatch(t *testing.T) {
+	got := &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{
+		ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}}}},
+	}}
+	want := &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_ArrayValue{
+		ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 2}}}},
+	}}
+	if gotErr := assertValueSpecEqual(got, want); gotErr == nil {
+		t.Error("assertValueSpecEqual() = nil, want error")
+	}
+}
+
 func TestAssertEntitySpecEqual(t *testing.T) {
-	ent := &harnesspb.EntitySpec{
+	ent := sampleEntitySpec()
+	if gotErr := assertEntitySpecEqual(ent, ent); gotErr != nil {
+		t.Errorf("assertEntitySpecEqual() = %v, want nil", gotErr)
+	}
+	if gotErr := assertEntitySpecEqual(&harnesspb.EntitySpec{}, &harnesspb.EntitySpec{}); gotErr != nil {
+		t.Errorf("assertEntitySpecEqual(empty) = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertEntitySpecEqual_MissingProperty(t *testing.T) {
+	want := sampleEntitySpec()
+	got := &harnesspb.EntitySpec{
+		Key:        want.Key,
+		Properties: map[string]*harnesspb.ValueSpec{"other": {ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}},
+	}
+	if gotErr := assertEntitySpecEqual(got, want); gotErr == nil {
+		t.Error("assertEntitySpecEqual() = nil, want error")
+	}
+}
+
+func TestAssertNoMeaning18(t *testing.T) {
+	if gotErr := assertNoMeaning18(nil); gotErr != nil {
+		t.Errorf("assertNoMeaning18(nil) = %v, want nil", gotErr)
+	}
+	if gotErr := assertNoMeaning18(&pb.Entity{}); gotErr != nil {
+		t.Errorf("assertNoMeaning18(empty) = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertNoMeaning18_NestedError(t *testing.T) {
+	e := &pb.Entity{
+		Properties: map[string]*pb.Value{
+			"nested": {ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{"bad": {Meaning: 18, ValueType: &pb.Value_StringValue{StringValue: "x"}}},
+			}}},
+		},
+	}
+	if gotErr := assertNoMeaning18(e); gotErr == nil {
+		t.Error("assertNoMeaning18() = nil, want error")
+	}
+}
+
+func sampleEntitySpec() *harnesspb.EntitySpec {
+	return &harnesspb.EntitySpec{
 		Key: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Name{Name: "t1"}}}},
 		Properties: map[string]*harnesspb.ValueSpec{
 			"ok": {ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}},
 		},
 	}
-	t.Run("equal", func(t *testing.T) {
-		if err := assertEntitySpecEqual(ent, ent); err != nil {
-			t.Errorf("assertEntitySpecEqual() = %v, want nil", err)
-		}
-		if err := assertEntitySpecEqual(&harnesspb.EntitySpec{}, &harnesspb.EntitySpec{}); err != nil {
-			t.Errorf("assertEntitySpecEqual(empty) = %v, want nil", err)
-		}
-	})
-	t.Run("missing_property", func(t *testing.T) {
-		other := &harnesspb.EntitySpec{
-			Key:        ent.Key,
-			Properties: map[string]*harnesspb.ValueSpec{"other": {ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}}},
-		}
-		if err := assertEntitySpecEqual(other, ent); err == nil {
-			t.Error("expected missing property error, got nil")
-		}
-	})
-}
-
-func TestAssertNoMeaning18(t *testing.T) {
-	t.Run("valid", func(t *testing.T) {
-		if err := assertNoMeaning18(nil); err != nil {
-			t.Errorf("assertNoMeaning18(nil) = %v, want nil", err)
-		}
-		if err := assertNoMeaning18(&pb.Entity{}); err != nil {
-			t.Errorf("assertNoMeaning18(empty) = %v, want nil", err)
-		}
-	})
-	t.Run("nested_meaning_18_error", func(t *testing.T) {
-		e := &pb.Entity{
-			Properties: map[string]*pb.Value{
-				"nested": {ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-					Properties: map[string]*pb.Value{"bad": {Meaning: 18, ValueType: &pb.Value_StringValue{StringValue: "x"}}},
-				}}},
-			},
-		}
-		if err := assertNoMeaning18(e); err == nil {
-			t.Error("expected nested meaning=18 to fail assertNoMeaning18")
-		}
-	})
 }
