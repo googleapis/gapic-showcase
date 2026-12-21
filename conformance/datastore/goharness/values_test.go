@@ -24,55 +24,54 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 )
 
-func TestDynamicEntityAndValues(t *testing.T) {
+func TestEntityToDynamic_UnsupportedVectorValue(t *testing.T) {
 	entry := &clientEntry{projectID: "p1"}
+	spec := &harnesspb.EntitySpec{
+		Key: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}}},
+		Properties: map[string]*harnesspb.ValueSpec{
+			"v": {ValueType: &harnesspb.ValueSpec_VectorValue{VectorValue: &harnesspb.VectorSpec{Elements: []float64{1}}}},
+		},
+	}
+	if _, _, gotErr := entityToDynamic(entry, spec, ""); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("entityToDynamic(vector) err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
 
-	t.Run("unsupported_vector_value", func(t *testing.T) {
-		spec := &harnesspb.EntitySpec{
-			Key: &harnesspb.KeySpec{Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}}},
-			Properties: map[string]*harnesspb.ValueSpec{
-				"v": {ValueType: &harnesspb.ValueSpec_VectorValue{VectorValue: &harnesspb.VectorSpec{Elements: []float64{1}}}},
-			},
-		}
-		if _, _, err := entityToDynamic(entry, spec, ""); !errors.Is(err, errFeatureNotImplemented) {
-			t.Errorf("entityToDynamic(vector) err = %v, want %v", err, errFeatureNotImplemented)
-		}
-	})
+func TestDynamicEntity_RoundTrip(t *testing.T) {
+	entry := &clientEntry{projectID: "p1"}
+	want := &harnesspb.EntitySpec{
+		Key: &harnesspb.KeySpec{
+			Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
+			Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}},
+		},
+		Properties: map[string]*harnesspb.ValueSpec{
+			"s": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "hi"}, ExcludeFromIndexes: true},
+		},
+	}
+	k, dyn, err := entityToDynamic(entry, want, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dyn.LoadKey(k); err != nil {
+		t.Errorf("LoadKey() error = %v", err)
+	}
+	props, err := dyn.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dyn.Load(props); err != nil {
+		t.Errorf("Load() error = %v", err)
+	}
+	got := dynamicToEntitySpec(dyn)
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
 
-	t.Run("entity_round_trip", func(t *testing.T) {
-		spec := &harnesspb.EntitySpec{
-			Key: &harnesspb.KeySpec{
-				Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
-				Path: []*harnesspb.PathElementSpec{{Kind: "K", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}},
-			},
-			Properties: map[string]*harnesspb.ValueSpec{
-				"s": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "hi"}, ExcludeFromIndexes: true},
-			},
-		}
-		k, dyn, err := entityToDynamic(entry, spec, "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := dyn.LoadKey(k); err != nil {
-			t.Errorf("LoadKey() error = %v", err)
-		}
-		props, err := dyn.Save()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := dyn.Load(props); err != nil {
-			t.Errorf("Load() error = %v", err)
-		}
-		if diff := cmp.Diff(spec, dynamicToEntitySpec(dyn), protocmp.Transform()); diff != "" {
-			t.Errorf("dynamicToEntitySpec() mismatch (-want +got):\n%s", diff)
-		}
-	})
-
-	t.Run("agg_pb_value_to_spec", func(t *testing.T) {
-		want := &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 9}}
-		got := aggPBValueToSpec(&pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 9}})
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("aggPBValueToSpec() mismatch (-want +got):\n%s", diff)
-		}
-	})
+func TestAggPBValueToSpec(t *testing.T) {
+	want := &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 9}}
+	got := aggPBValueToSpec(&pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: 9}})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
 }
