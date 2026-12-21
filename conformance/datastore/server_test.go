@@ -47,22 +47,20 @@ func TestSimServerGRPC(t *testing.T) {
 		expectation{method: "Commit", resp: &pb.CommitResponse{IndexUpdates: 1}},
 	)
 
-	t.Run("rpc_sequence", func(t *testing.T) {
-		txResp, err := client.BeginTransaction(t.Context(), &pb.BeginTransactionRequest{ProjectId: "p1"})
-		if err != nil {
-			t.Errorf("BeginTransaction error: %v", err)
-		}
-		if txResp != nil && string(txResp.Transaction) != "tx-1" {
-			t.Errorf("BeginTransaction transaction = %q, want %q", txResp.Transaction, "tx-1")
-		}
-		if _, err := client.Lookup(t.Context(), &pb.LookupRequest{ProjectId: "p1"}); err != nil {
-			t.Errorf("Lookup error: %v", err)
-		}
-		if _, err := client.Commit(t.Context(), &pb.CommitRequest{ProjectId: "p1"}); err != nil {
-			t.Errorf("Commit error: %v", err)
-		}
-		if err := srv.verifyAllExpectationsMet(); err != nil {
-			t.Errorf("verifyAllExpectationsMet() = %v, want nil", err)
-		}
-	})
+	txResp, err := client.BeginTransaction(t.Context(), &pb.BeginTransactionRequest{ProjectId: "p1"})
+	if err != nil {
+		t.Errorf("BeginTransaction error: %v", err)
+	}
+	if txResp != nil && string(txResp.Transaction) != "tx-1" {
+		t.Errorf("BeginTransaction transaction = %q, want %q", txResp.Transaction, "tx-1")
+	}
+	if _, err := client.Lookup(t.Context(), &pb.LookupRequest{ProjectId: "p1"}); err != nil {
+		t.Errorf("Lookup error: %v", err)
+	}
+	if _, err := client.Commit(t.Context(), &pb.CommitRequest{ProjectId: "p1"}); err != nil {
+		t.Errorf("Commit error: %v", err)
+	}
+	if err := srv.verifyAllExpectationsMet(); err != nil {
+		t.Errorf("verifyAllExpectationsMet() = %v, want nil", err)
+	}
 }
