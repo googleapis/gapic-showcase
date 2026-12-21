@@ -20,7 +20,44 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
-func TestRunInTransactionUnsupportedChecks(t *testing.T) {
+func TestRunInTransaction_UnsupportedPolicy(t *testing.T) {
+	srv, clientID := newTxTestClient(t)
+
+	resp, err := srv.RunInTransaction(t.Context(), &harnesspb.RunInTransactionHarnessRequest{
+		ClientId: clientID,
+		Policy:   &harnesspb.ClientPolicySpec{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED
+	if got := resp.GetError().GetKind(); got != want {
+		t.Errorf("RunInTransaction() error kind = %v, want %v (resp=%+v)", got, want, resp)
+	}
+}
+
+func TestRunInTransaction_UnsupportedStep(t *testing.T) {
+	srv, clientID := newTxTestClient(t)
+
+	resp, err := srv.RunInTransaction(t.Context(), &harnesspb.RunInTransactionHarnessRequest{
+		ClientId: clientID,
+		Steps: []*harnesspb.TransactionStep{{
+			Step: &harnesspb.TransactionStep_RunQuery{RunQuery: &harnesspb.TxRunQueryStep{
+				QuerySpec: &harnesspb.TxRunQueryStep_GqlQuery{GqlQuery: &harnesspb.GqlQuerySpec{QueryString: "SELECT *"}},
+			}},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED
+	if got := resp.GetError().GetKind(); got != want {
+		t.Errorf("RunInTransaction() error kind = %v, want %v (resp=%+v)", got, want, resp)
+	}
+}
+
+func newTxTestClient(t *testing.T) (*Server, string) {
+	t.Helper()
 	srv := NewServer()
 	t.Cleanup(srv.Close)
 
@@ -33,35 +70,5 @@ func TestRunInTransactionUnsupportedChecks(t *testing.T) {
 	if cr.ClientId == "" {
 		t.Fatalf("CreateClient() returned empty ClientId: %+v", cr)
 	}
-
-	for _, test := range []struct {
-		name string
-		req  *harnesspb.RunInTransactionHarnessRequest
-	}{
-		{
-			name: "client_policy",
-			req:  &harnesspb.RunInTransactionHarnessRequest{ClientId: cr.ClientId, Policy: &harnesspb.ClientPolicySpec{}},
-		},
-		{
-			name: "unsupported_step_gql",
-			req: &harnesspb.RunInTransactionHarnessRequest{
-				ClientId: cr.ClientId,
-				Steps: []*harnesspb.TransactionStep{{
-					Step: &harnesspb.TransactionStep_RunQuery{RunQuery: &harnesspb.TxRunQueryStep{
-						QuerySpec: &harnesspb.TxRunQueryStep_GqlQuery{GqlQuery: &harnesspb.GqlQuerySpec{QueryString: "SELECT *"}},
-					}},
-				}},
-			},
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			resp, err := srv.RunInTransaction(t.Context(), test.req)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := resp.GetError().GetKind(); got != harnesspb.ErrorKind_ERROR_KIND_FEATURE_NOT_IMPLEMENTED {
-				t.Errorf("RunInTransaction() error kind = %v, want FEATURE_NOT_IMPLEMENTED (resp=%+v)", got, resp)
-			}
-		})
-	}
+	return srv, cr.ClientId
 }
