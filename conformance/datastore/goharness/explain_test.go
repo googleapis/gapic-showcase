@@ -26,47 +26,47 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func TestExplainMetricsToView(t *testing.T) {
-	t.Run("nil_and_empty", func(t *testing.T) {
-		if got := explainMetricsToView(nil); got != nil {
-			t.Errorf("explainMetricsToView(nil) = %v, want nil", got)
-		}
-		if diff := cmp.Diff(&harnesspb.ExplainMetricsView{}, explainMetricsToView(&ds.ExplainMetrics{}), protocmp.Transform()); diff != "" {
-			t.Errorf("explainMetricsToView(empty) mismatch (-want +got):\n%s", diff)
-		}
-	})
+func TestExplainMetricsToView_NilAndEmpty(t *testing.T) {
+	if got := explainMetricsToView(nil); got != nil {
+		t.Errorf("explainMetricsToView(nil) = %v, want nil", got)
+	}
+	want := &harnesspb.ExplainMetricsView{}
+	got := explainMetricsToView(&ds.ExplainMetrics{})
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
 
-	t.Run("populated", func(t *testing.T) {
-		idx := map[string]any{"kind": "Task"}
-		dbg := map[string]any{"docs": 2}
-		wantIdx, err := structpb.NewStruct(idx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		wantDbg, err := structpb.NewStruct(dbg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got := explainMetricsToView(&ds.ExplainMetrics{
-			PlanSummary: &ds.PlanSummary{IndexesUsed: []*map[string]any{&idx}},
-			ExecutionStats: &ds.ExecutionStats{
-				ResultsReturned:   2,
-				ExecutionDuration: new(5 * time.Millisecond),
-				ReadOperations:    3,
-				DebugStats:        &dbg,
-			},
-		})
-		want := &harnesspb.ExplainMetricsView{
-			PlanSummary: &harnesspb.PlanSummaryView{IndexesUsed: []*structpb.Struct{wantIdx}},
-			ExecutionStats: &harnesspb.ExecutionStatsView{
-				ResultsReturned:   2,
-				ExecutionDuration: durationpb.New(5 * time.Millisecond),
-				ReadOperations:    3,
-				DebugStats:        wantDbg,
-			},
-		}
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("explainMetricsToView() mismatch (-want +got):\n%s", diff)
-		}
+func TestExplainMetricsToView_Populated(t *testing.T) {
+	idx := map[string]any{"kind": "Task"}
+	dbg := map[string]any{"docs": 2}
+	wantIdx, err := structpb.NewStruct(idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDbg, err := structpb.NewStruct(dbg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := explainMetricsToView(&ds.ExplainMetrics{
+		PlanSummary: &ds.PlanSummary{IndexesUsed: []*map[string]any{&idx}},
+		ExecutionStats: &ds.ExecutionStats{
+			ResultsReturned:   2,
+			ExecutionDuration: new(5 * time.Millisecond),
+			ReadOperations:    3,
+			DebugStats:        &dbg,
+		},
 	})
+	want := &harnesspb.ExplainMetricsView{
+		PlanSummary: &harnesspb.PlanSummaryView{IndexesUsed: []*structpb.Struct{wantIdx}},
+		ExecutionStats: &harnesspb.ExecutionStatsView{
+			ResultsReturned:   2,
+			ExecutionDuration: durationpb.New(5 * time.Millisecond),
+			ReadOperations:    3,
+			DebugStats:        wantDbg,
+		},
+	}
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
 }
