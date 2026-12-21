@@ -23,65 +23,66 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 )
 
-func TestHarnessKeyConversions(t *testing.T) {
+func TestKeyFromSpec_NilAndEmpty(t *testing.T) {
 	entry := &clientEntry{projectID: "p1", databaseID: "db1"}
 
-	t.Run("nil_and_empty", func(t *testing.T) {
-		k, err := keyFromSpec(entry, nil, "")
-		if err != nil {
-			t.Errorf("keyFromSpec(nil) error = %v", err)
-		}
-		if k != nil {
-			t.Errorf("keyFromSpec(nil) = %v, want nil", k)
-		}
-		if got := keyToSpec(nil); got != nil {
-			t.Errorf("keyToSpec(nil) = %v, want nil", got)
-		}
-		kEmpty, err := keyFromSpec(entry, &harnesspb.KeySpec{}, "")
-		if err != nil {
-			t.Errorf("keyFromSpec(empty) error = %v", err)
-		}
-		if kEmpty != nil {
-			t.Errorf("keyFromSpec(empty) = %v, want nil", kEmpty)
-		}
-	})
+	got, err := keyFromSpec(entry, nil, "")
+	if err != nil {
+		t.Errorf("keyFromSpec(nil) error = %v", err)
+	}
+	if got != nil {
+		t.Errorf("keyFromSpec(nil) = %v, want nil", got)
+	}
+	if gotSpec := keyToSpec(nil); gotSpec != nil {
+		t.Errorf("keyToSpec(nil) = %v, want nil", gotSpec)
+	}
+	gotEmpty, err := keyFromSpec(entry, &harnesspb.KeySpec{}, "")
+	if err != nil {
+		t.Errorf("keyFromSpec(empty) error = %v", err)
+	}
+	if gotEmpty != nil {
+		t.Errorf("keyFromSpec(empty) = %v, want nil", gotEmpty)
+	}
+}
 
-	t.Run("foreign_partition_error", func(t *testing.T) {
-		foreign := &harnesspb.KeySpec{
-			Kind:        harnesspb.KeyKind_KEY_KIND_ABSOLUTE,
-			PartitionId: &harnesspb.PartitionSpec{ProjectId: "other-p"},
-			Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}},
-		}
-		if _, err := keyFromSpec(entry, foreign, ""); !errors.Is(err, errFeatureNotImplemented) {
-			t.Errorf("keyFromSpec(foreign) err = %v, want %v", err, errFeatureNotImplemented)
-		}
-	})
+func TestKeyFromSpec_ForeignPartitionError(t *testing.T) {
+	entry := &clientEntry{projectID: "p1", databaseID: "db1"}
+	foreign := &harnesspb.KeySpec{
+		Kind:        harnesspb.KeyKind_KEY_KIND_ABSOLUTE,
+		PartitionId: &harnesspb.PartitionSpec{ProjectId: "other-p"},
+		Path:        []*harnesspb.PathElementSpec{{Kind: "Task", IdType: &harnesspb.PathElementSpec_Id{Id: 1}}},
+	}
+	if _, gotErr := keyFromSpec(entry, foreign, ""); !errors.Is(gotErr, errFeatureNotImplemented) {
+		t.Errorf("keyFromSpec(foreign) err = %v, want %v", gotErr, errFeatureNotImplemented)
+	}
+}
 
-	t.Run("hierarchical_round_trip", func(t *testing.T) {
-		rel := &harnesspb.KeySpec{
-			Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
-			Path: []*harnesspb.PathElementSpec{
-				{Kind: "Parent", IdType: &harnesspb.PathElementSpec_Name{Name: "p"}},
-				{Kind: "Child", IdType: &harnesspb.PathElementSpec_Id{Id: 7}},
-			},
-		}
-		dsKey, err := keyFromSpec(entry, rel, "ns1")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if dsKey.Namespace != "ns1" || dsKey.Parent.Name != "p" || dsKey.ID != 7 {
-			t.Errorf("unexpected ds.Key: %+v", dsKey)
-		}
-		wantBack := &harnesspb.KeySpec{
-			Kind:        harnesspb.KeyKind_KEY_KIND_RELATIVE,
-			PartitionId: &harnesspb.PartitionSpec{NamespaceId: "ns1"},
-			Path: []*harnesspb.PathElementSpec{
-				{Kind: "Parent", IdType: &harnesspb.PathElementSpec_Name{Name: "p"}},
-				{Kind: "Child", IdType: &harnesspb.PathElementSpec_Id{Id: 7}},
-			},
-		}
-		if diff := cmp.Diff(wantBack, keyToSpec(dsKey), protocmp.Transform()); diff != "" {
-			t.Errorf("keyToSpec() mismatch (-want +got):\n%s", diff)
-		}
-	})
+func TestKeyConversions_HierarchicalRoundTrip(t *testing.T) {
+	entry := &clientEntry{projectID: "p1", databaseID: "db1"}
+	rel := &harnesspb.KeySpec{
+		Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
+		Path: []*harnesspb.PathElementSpec{
+			{Kind: "Parent", IdType: &harnesspb.PathElementSpec_Name{Name: "p"}},
+			{Kind: "Child", IdType: &harnesspb.PathElementSpec_Id{Id: 7}},
+		},
+	}
+	dsKey, err := keyFromSpec(entry, rel, "ns1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dsKey.Namespace != "ns1" || dsKey.Parent.Name != "p" || dsKey.ID != 7 {
+		t.Errorf("unexpected ds.Key: %+v", dsKey)
+	}
+	want := &harnesspb.KeySpec{
+		Kind:        harnesspb.KeyKind_KEY_KIND_RELATIVE,
+		PartitionId: &harnesspb.PartitionSpec{NamespaceId: "ns1"},
+		Path: []*harnesspb.PathElementSpec{
+			{Kind: "Parent", IdType: &harnesspb.PathElementSpec_Name{Name: "p"}},
+			{Kind: "Child", IdType: &harnesspb.PathElementSpec_Id{Id: 7}},
+		},
+	}
+	got := keyToSpec(dsKey)
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
 }
