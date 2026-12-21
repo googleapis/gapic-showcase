@@ -28,101 +28,179 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestEntityFromPB(t *testing.T) {
-	t.Run("nil_and_empty", func(t *testing.T) {
-		if got := valueFromPB(nil); got != nil {
-			t.Errorf("valueFromPB(nil) = %v, want nil", got)
-		}
-		if got := entityFromPB(nil); got != nil {
-			t.Errorf("entityFromPB(nil) = %v, want nil", got)
-		}
-		wantEmpty := &harnesspb.EntitySpec{Properties: map[string]*harnesspb.ValueSpec{}}
-		if diff := cmp.Diff(wantEmpty, entityFromPB(&pb.Entity{}), protocmp.Transform()); diff != "" {
-			t.Errorf("entityFromPB(empty) mismatch (-want +got):\n%s", diff)
-		}
-	})
-
-	t.Run("opaque_unknown", func(t *testing.T) {
-		want := &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_OpaqueUnknown{OpaqueUnknown: &harnesspb.OpaqueWireValue{}}}
-		if diff := cmp.Diff(want, valueFromPB(&pb.Value{ValueType: nil}), protocmp.Transform()); diff != "" {
-			t.Errorf("valueFromPB(nil ValueType) mismatch (-want +got):\n%s", diff)
-		}
-	})
-
-	t.Run("all_value_types", func(t *testing.T) {
-		ts := timestamppb.New(time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC))
-		wire := &pb.Entity{
-			Key: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "Item", IdType: &pb.Key_PathElement_Name{Name: "e1"}}}},
-			Properties: map[string]*pb.Value{
-				"null":   {ValueType: &pb.Value_NullValue{NullValue: structpb.NullValue_NULL_VALUE}},
-				"bool":   {ValueType: &pb.Value_BooleanValue{BooleanValue: true}},
-				"int":    {ValueType: &pb.Value_IntegerValue{IntegerValue: -9}},
-				"double": {ValueType: &pb.Value_DoubleValue{DoubleValue: 3.5}, ExcludeFromIndexes: true, Meaning: 7},
-				"ts":     {ValueType: &pb.Value_TimestampValue{TimestampValue: ts}},
-				"key":    {ValueType: &pb.Value_KeyValue{KeyValue: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "Ref", IdType: &pb.Key_PathElement_Id{Id: 42}}}}}},
-				"str":    {ValueType: &pb.Value_StringValue{StringValue: "hello"}},
-				"blob":   {ValueType: &pb.Value_BlobValue{BlobValue: []byte{1, 2, 3}}},
-				"geo":    {ValueType: &pb.Value_GeoPointValue{GeoPointValue: &latlng.LatLng{Latitude: 1.5, Longitude: -2.5}}},
-				"nested": {ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-					Properties: map[string]*pb.Value{"k": {ValueType: &pb.Value_StringValue{StringValue: "v"}}},
-				}}},
-				"vec": {ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
-					Properties: map[string]*pb.Value{
-						"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
-						"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
-							Values: []*pb.Value{
-								{ValueType: &pb.Value_IntegerValue{IntegerValue: 1}},
-								{ValueType: &pb.Value_DoubleValue{DoubleValue: 2.5}},
-							},
-						}}},
-					},
-				}}},
-				"arr": {
-					ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
-						Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "a"}, ExcludeFromIndexes: true}},
-					}},
-				},
-				"opaque": {},
-			},
-		}
-
-		want := &harnesspb.EntitySpec{
-			Key: &harnesspb.KeySpec{
+func TestValueFromPB(t *testing.T) {
+	ts := timestamppb.New(time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC))
+	for _, test := range []struct {
+		name string
+		in   *pb.Value
+		want *harnesspb.ValueSpec
+	}{
+		{name: "nil", in: nil, want: nil},
+		{
+			name: "opaque_unknown",
+			in:   &pb.Value{},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_OpaqueUnknown{OpaqueUnknown: &harnesspb.OpaqueWireValue{}}},
+		},
+		{
+			name: "null",
+			in:   &pb.Value{ValueType: &pb.Value_NullValue{NullValue: structpb.NullValue_NULL_VALUE}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IsNull{IsNull: true}},
+		},
+		{
+			name: "bool",
+			in:   &pb.Value{ValueType: &pb.Value_BooleanValue{BooleanValue: true}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}},
+		},
+		{
+			name: "integer",
+			in:   &pb.Value{ValueType: &pb.Value_IntegerValue{IntegerValue: -9}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: -9}},
+		},
+		{
+			name: "double_with_metadata",
+			in:   &pb.Value{ValueType: &pb.Value_DoubleValue{DoubleValue: 3.5}, ExcludeFromIndexes: true, Meaning: 7},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_DoubleValue{DoubleValue: 3.5}, ExcludeFromIndexes: true, Meaning: 7},
+		},
+		{
+			name: "timestamp",
+			in:   &pb.Value{ValueType: &pb.Value_TimestampValue{TimestampValue: ts}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_TimestampValue{TimestampValue: ts}},
+		},
+		{
+			name: "key",
+			in:   &pb.Value{ValueType: &pb.Value_KeyValue{KeyValue: &pb.Key{Path: []*pb.Key_PathElement{{Kind: "Ref", IdType: &pb.Key_PathElement_Id{Id: 42}}}}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_KeyValue{KeyValue: &harnesspb.KeySpec{
 				Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
-				Path: []*harnesspb.PathElementSpec{{Kind: "Item", IdType: &harnesspb.PathElementSpec_Name{Name: "e1"}}},
-			},
-			Properties: map[string]*harnesspb.ValueSpec{
-				"null":   {ValueType: &harnesspb.ValueSpec_IsNull{IsNull: true}},
-				"bool":   {ValueType: &harnesspb.ValueSpec_BooleanValue{BooleanValue: true}},
-				"int":    {ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: -9}},
-				"double": {ValueType: &harnesspb.ValueSpec_DoubleValue{DoubleValue: 3.5}, ExcludeFromIndexes: true, Meaning: 7},
-				"ts":     {ValueType: &harnesspb.ValueSpec_TimestampValue{TimestampValue: ts}},
-				"key": {ValueType: &harnesspb.ValueSpec_KeyValue{KeyValue: &harnesspb.KeySpec{
-					Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
-					Path: []*harnesspb.PathElementSpec{{Kind: "Ref", IdType: &harnesspb.PathElementSpec_Id{Id: 42}}},
-				}}},
-				"str":  {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "hello"}},
-				"blob": {ValueType: &harnesspb.ValueSpec_BlobValue{BlobValue: []byte{1, 2, 3}}},
-				"geo":  {ValueType: &harnesspb.ValueSpec_GeoPointValue{GeoPointValue: &harnesspb.LatLngSpec{Latitude: 1.5, Longitude: -2.5}}},
-				"nested": {ValueType: &harnesspb.ValueSpec_EntityValue{EntityValue: &harnesspb.EntitySpec{
-					Properties: map[string]*harnesspb.ValueSpec{"k": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "v"}}},
-				}}},
-				"vec": {ValueType: &harnesspb.ValueSpec_VectorValue{VectorValue: &harnesspb.VectorSpec{Elements: []float64{1, 2.5}}}},
-				"arr": {
-					ExcludeFromIndexes: true,
-					ValueType: &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{
-						Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "a"}, ExcludeFromIndexes: true}},
-					}},
+				Path: []*harnesspb.PathElementSpec{{Kind: "Ref", IdType: &harnesspb.PathElementSpec_Id{Id: 42}}},
+			}}},
+		},
+		{
+			name: "string",
+			in:   &pb.Value{ValueType: &pb.Value_StringValue{StringValue: "hello"}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "hello"}},
+		},
+		{
+			name: "blob",
+			in:   &pb.Value{ValueType: &pb.Value_BlobValue{BlobValue: []byte{1, 2, 3}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_BlobValue{BlobValue: []byte{1, 2, 3}}},
+		},
+		{
+			name: "geo_point",
+			in:   &pb.Value{ValueType: &pb.Value_GeoPointValue{GeoPointValue: &latlng.LatLng{Latitude: 1.5, Longitude: -2.5}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_GeoPointValue{GeoPointValue: &harnesspb.LatLngSpec{Latitude: 1.5, Longitude: -2.5}}},
+		},
+		{
+			name: "entity",
+			in: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{"k": {ValueType: &pb.Value_StringValue{StringValue: "v"}}},
+			}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_EntityValue{EntityValue: &harnesspb.EntitySpec{
+				Properties: map[string]*harnesspb.ValueSpec{"k": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "v"}}},
+			}}},
+		},
+		{
+			name: "vector",
+			in: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
+					"value": {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
+						Values: []*pb.Value{
+							{ValueType: &pb.Value_IntegerValue{IntegerValue: 1}},
+							{ValueType: &pb.Value_DoubleValue{DoubleValue: 2.5}},
+						},
+					}}},
 				},
-				"opaque": {ValueType: &harnesspb.ValueSpec_OpaqueUnknown{OpaqueUnknown: &harnesspb.OpaqueWireValue{}}},
+			}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_VectorValue{VectorValue: &harnesspb.VectorSpec{Elements: []float64{1, 2.5}}}},
+		},
+		{
+			name: "non_vector_entity",
+			in: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "custom"}},
+					"value":    {ValueType: &pb.Value_IntegerValue{IntegerValue: 1}},
+				},
+			}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_EntityValue{EntityValue: &harnesspb.EntitySpec{
+				Properties: map[string]*harnesspb.ValueSpec{
+					"__type__": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "custom"}},
+					"value":    {ValueType: &harnesspb.ValueSpec_IntegerValue{IntegerValue: 1}},
+				},
+			}}},
+		},
+		{
+			name: "vector_with_nil_element",
+			in: &pb.Value{ValueType: &pb.Value_EntityValue{EntityValue: &pb.Entity{
+				Properties: map[string]*pb.Value{
+					"__type__": {ValueType: &pb.Value_StringValue{StringValue: "__vector__"}},
+					"value":    {ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{Values: []*pb.Value{nil}}}},
+				},
+			}}},
+			want: &harnesspb.ValueSpec{ValueType: &harnesspb.ValueSpec_EntityValue{EntityValue: &harnesspb.EntitySpec{
+				Properties: map[string]*harnesspb.ValueSpec{
+					"__type__": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "__vector__"}},
+					"value":    {ValueType: &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{Values: []*harnesspb.ValueSpec{nil}}}},
+				},
+			}}},
+		},
+		{
+			name: "array_propagates_exclude_from_indexes",
+			in: &pb.Value{ValueType: &pb.Value_ArrayValue{ArrayValue: &pb.ArrayValue{
+				Values: []*pb.Value{{ValueType: &pb.Value_StringValue{StringValue: "a"}, ExcludeFromIndexes: true}},
+			}}},
+			want: &harnesspb.ValueSpec{
+				ExcludeFromIndexes: true,
+				ValueType: &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{
+					Values: []*harnesspb.ValueSpec{{ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "a"}, ExcludeFromIndexes: true}},
+				}},
 			},
-		}
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := valueFromPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
 
-		got := entityFromPB(wire)
-		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
-			t.Errorf("entityFromPB() mismatch (-want +got):\n%s", diff)
-		}
-	})
+func TestEntityFromPB(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		in   *pb.Entity
+		want *harnesspb.EntitySpec
+	}{
+		{name: "nil", in: nil, want: nil},
+		{
+			name: "empty",
+			in:   &pb.Entity{},
+			want: &harnesspb.EntitySpec{Properties: map[string]*harnesspb.ValueSpec{}},
+		},
+		{
+			name: "populated",
+			in: &pb.Entity{
+				Key:        &pb.Key{Path: []*pb.Key_PathElement{{Kind: "Item", IdType: &pb.Key_PathElement_Name{Name: "e1"}}}},
+				Properties: map[string]*pb.Value{"str": {ValueType: &pb.Value_StringValue{StringValue: "hello"}}},
+			},
+			want: &harnesspb.EntitySpec{
+				Key: &harnesspb.KeySpec{
+					Kind: harnesspb.KeyKind_KEY_KIND_RELATIVE,
+					Path: []*harnesspb.PathElementSpec{{Kind: "Item", IdType: &harnesspb.PathElementSpec_Name{Name: "e1"}}},
+				},
+				Properties: map[string]*harnesspb.ValueSpec{
+					"str": {ValueType: &harnesspb.ValueSpec_StringValue{StringValue: "hello"}},
+				},
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := entityFromPB(test.in)
+			if diff := cmp.Diff(test.want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
 }
 
 func valueFromPB(v *pb.Value) *harnesspb.ValueSpec {
@@ -169,19 +247,15 @@ func valueFromPB(v *pb.Value) *harnesspb.ValueSpec {
 		out.ValueType = &harnesspb.ValueSpec_EntityValue{EntityValue: entityFromPB(vt.EntityValue)}
 	case *pb.Value_ArrayValue:
 		var vals []*harnesspb.ValueSpec
-		anyExcluded := false
 		if vt.ArrayValue != nil {
 			vals = make([]*harnesspb.ValueSpec, 0, len(vt.ArrayValue.Values))
 			for _, elem := range vt.ArrayValue.Values {
 				fe := valueFromPB(elem)
 				if fe != nil && fe.ExcludeFromIndexes {
-					anyExcluded = true
+					out.ExcludeFromIndexes = true
 				}
 				vals = append(vals, fe)
 			}
-		}
-		if anyExcluded {
-			out.ExcludeFromIndexes = true
 		}
 		out.ValueType = &harnesspb.ValueSpec_ArrayValue{ArrayValue: &harnesspb.ArraySpec{Values: vals}}
 	case nil:
@@ -204,6 +278,9 @@ func vectorFromEntityPB(e *pb.Entity) (*harnesspb.VectorSpec, bool) {
 	}
 	elems := make([]float64, 0, len(arrVal.GetArrayValue().Values))
 	for _, item := range arrVal.GetArrayValue().Values {
+		if item == nil {
+			return nil, false
+		}
 		switch item.ValueType.(type) {
 		case *pb.Value_DoubleValue:
 			elems = append(elems, item.GetDoubleValue())
