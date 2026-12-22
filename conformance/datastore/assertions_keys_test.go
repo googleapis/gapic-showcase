@@ -15,6 +15,7 @@
 package datastore
 
 import (
+	"errors"
 	"testing"
 
 	pb "cloud.google.com/go/datastore/apiv1/datastorepb"
@@ -28,8 +29,14 @@ func TestAssertWireKeyMatches(t *testing.T) {
 }
 
 func TestAssertWireKeyMatches_NilGot(t *testing.T) {
-	if gotErr := assertWireKeyMatches(nil, sampleKeySpec(), "p1", "db1"); gotErr == nil {
-		t.Error("assertWireKeyMatches(nil) = nil, want error")
+	if gotErr := assertWireKeyMatches(nil, sampleKeySpec(), "p1", "db1"); !errors.Is(gotErr, errNilWireKey) {
+		t.Errorf("assertWireKeyMatches(nil) = %v, want %v", gotErr, errNilWireKey)
+	}
+}
+
+func TestAssertWireKeyMatches_NilWant(t *testing.T) {
+	if gotErr := assertWireKeyMatches(sampleWireKey(), nil, "p1", "db1"); !errors.Is(gotErr, errNilWireKeySpec) {
+		t.Errorf("assertWireKeyMatches(want=nil) = %v, want %v", gotErr, errNilWireKeySpec)
 	}
 }
 
@@ -53,6 +60,13 @@ func TestAssertWireKeyExactPartition(t *testing.T) {
 	want := sampleKeySpec()
 	if gotErr := assertWireKeyExactPartition(sampleWireKey(), want.Path, want.PartitionId); gotErr != nil {
 		t.Errorf("assertWireKeyExactPartition() = %v, want nil", gotErr)
+	}
+}
+
+func TestAssertWireKeyExactPartition_NilGot(t *testing.T) {
+	want := sampleKeySpec()
+	if gotErr := assertWireKeyExactPartition(nil, want.Path, want.PartitionId); !errors.Is(gotErr, errNilWireKey) {
+		t.Errorf("assertWireKeyExactPartition(nil) = %v, want %v", gotErr, errNilWireKey)
 	}
 }
 

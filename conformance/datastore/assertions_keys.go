@@ -22,12 +22,17 @@ import (
 	"github.com/googleapis/gapic-showcase/conformance/datastore/v1/harnesspb"
 )
 
+var (
+	errNilWireKey     = errors.New("got nil wire key")
+	errNilWireKeySpec = errors.New("want nil wire key spec")
+)
+
 func assertWireKeyMatches(got *pb.Key, want *harnesspb.KeySpec, projectID, databaseID string) error {
 	if got == nil {
-		return errors.New("got nil wire key")
+		return errNilWireKey
 	}
 	if want == nil {
-		return errors.New("want nil wire key spec")
+		return errNilWireKeySpec
 	}
 	if p := got.GetPartitionId().GetProjectId(); p != "" && p != projectID {
 		return fmt.Errorf("wire key partition project_id=%q, want %q or empty", p, projectID)
@@ -44,7 +49,7 @@ func assertWireKeyMatches(got *pb.Key, want *harnesspb.KeySpec, projectID, datab
 
 func assertWireKeyExactPartition(got *pb.Key, wantPath []*harnesspb.PathElementSpec, wantPart *harnesspb.PartitionSpec) error {
 	if got == nil {
-		return errors.New("got nil wire key")
+		return errNilWireKey
 	}
 	gp := got.GetPartitionId()
 	if gp.GetProjectId() != wantPart.GetProjectId() ||
