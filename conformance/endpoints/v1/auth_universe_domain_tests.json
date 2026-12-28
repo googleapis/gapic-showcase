@@ -1,0 +1,43 @@
+{
+  "authUniverseDomainTests": [
+    {
+      "id": "UD-001",
+      "description": "Auth ignores GOOGLE_CLOUD_UNIVERSE_DOMAIN env var and defaults to googleapis.com",
+      "ruleIds": ["UD-01", "UD-02"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "tpc.example"
+      },
+      "expectedUniverseDomain": "googleapis.com"
+    },
+    {
+      "id": "UD-002",
+      "description": "Auth explicit credential config overrides credential JSON universe_domain",
+      "ruleIds": ["UD-02"],
+      "configuredUniverseDomain": "opt.example",
+      "credentialJsonUniverseDomain": "json.example",
+      "expectedUniverseDomain": "opt.example"
+    },
+    {
+      "id": "UD-003",
+      "description": "Auth treats empty string config as unset and falls back to credential JSON universe_domain",
+      "ruleIds": ["UD-02"],
+      "configuredUniverseDomain": "",
+      "credentialJsonUniverseDomain": "json.example",
+      "expectedUniverseDomain": "json.example"
+    },
+    {
+      "id": "UD-004",
+      "description": "Auth treats empty string JSON fallback as unset and defaults to googleapis.com",
+      "ruleIds": ["UD-01", "UD-02"],
+      "credentialJsonUniverseDomain": "",
+      "expectedUniverseDomain": "googleapis.com"
+    },
+    {
+      "id": "UD-005",
+      "description": "Auth preserves mixed-case universe_domain verbatim without lowercasing",
+      "ruleIds": ["UD-02", "UD-07"],
+      "configuredUniverseDomain": "Tpc.Example",
+      "expectedUniverseDomain": "Tpc.Example"
+    }
+  ]
+}

@@ -22,13 +22,15 @@ option java_package = "com.google.cloud.conformance.endpoints.v1";
 
 // Root container for any endpoint conformance JSON fixture file.
 message TestFile {
-  repeated UniverseDomainTest universe_domain_tests = 1;
-  repeated AuthEndpointTest auth_endpoint_tests = 2;
-  repeated LegacyDefaultHostTest legacy_default_host_tests = 3;
-  repeated ClientEndpointTest client_endpoint_tests = 4;
-  repeated RequestPathJoinTest request_path_join_tests = 5;
-  repeated SessionUriTest session_uri_tests = 6;
-  repeated DelegatedAuthUniverseTest delegated_auth_universe_tests = 7;
+  repeated AuthUniverseDomainTest auth_universe_domain_tests = 1;
+  repeated ClientUniverseDomainTest client_universe_domain_tests = 2;
+  repeated ImpersonatedAdcUniverseTest impersonated_adc_universe_tests = 3;
+  repeated ImpersonatedConfigUniverseTest impersonated_config_universe_tests = 4;
+  repeated AuthEndpointTest auth_endpoint_tests = 5;
+  repeated LegacyDefaultHostTest legacy_default_host_tests = 6;
+  repeated ClientEndpointTest client_endpoint_tests = 7;
+  repeated RequestPathJoinTest request_path_join_tests = 8;
+  repeated SessionUriTest session_uri_tests = 9;
 }
 
 // Ecosystem configuration precedence policy for GOOGLE_CLOUD_UNIVERSE_DOMAIN.
@@ -83,79 +85,129 @@ enum ErrorCode {
 }
 
 // ---------------------------------------------------------------------------
-// Suite 1a: Flat Universe Domain Resolution (UD-01 .. UD-07)
+// Suite 1a: Flat Auth Universe Domain Resolution (UD-01, UD-02, UD-07)
 // ---------------------------------------------------------------------------
-message UniverseDomainTest {
+message AuthUniverseDomainTest {
   string id = 1;
   string description = 2;
   repeated string rule_ids = 3;
 
-  enum TargetLayer {
-    TARGET_LAYER_UNSPECIFIED = 0;
-    AUTH = 1;
-    CLIENT = 2;
-  }
-
-  TargetLayer layer = 4;
-  // Set for CLIENT tests whose outcome depends on precedence policy;
-  // UNSPECIFIED means the outcome applies to all precedence policies.
-  PrecedencePolicy precedence_policy = 5;
-
-  optional string configured_universe_domain = 6;
-  // For AUTH tests: "universe_domain" declared in the credential JSON file
-  // (fallback beneath configured_universe_domain).
-  optional string credential_json_universe_domain = 7;
-  // For CLIENT tests in SDKs whose options accept both snake_case
-  // (universe_domain) and camelCase (universeDomain) aliases simultaneously
-  // (e.g., Node.js, PHP). Statically typed SDKs with a single option name skip
-  // cases where this field is set.
-  optional string alias_universe_domain = 8;
-  map<string, string> environment = 9;
-
-  oneof expected {
-    string expected_universe_domain = 10;
-    ErrorCode expected_error = 11;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Suite 1b: Chained / Delegated Auth Universe Domain Resolution (UD-08)
-// ---------------------------------------------------------------------------
-message DelegatedAuthUniverseTest {
-  string id = 1;
-  string description = 2;
-  repeated string rule_ids = 3;
-
-  // Optional explicit ADC or programmatic override applied to the outermost wrapper.
+  // Optional programmatic universe_domain override passed to credential config
+  // or ADC config. Empty string "" is treated as unset.
   optional string configured_universe_domain = 4;
-  // Ordered credential chain from outermost wrapper (index 0) down to leaf source.
-  repeated CredentialChainLayer layers = 5;
-  // Optional environment map verifying Auth never reads GOOGLE_CLOUD_UNIVERSE_DOMAIN.
+  // Optional "universe_domain" declared inside the credential JSON file
+  // (fallback beneath configured_universe_domain; "" treated as unset).
+  optional string credential_json_universe_domain = 5;
+  // Optional environment map verifying Auth ignores
+  // GOOGLE_CLOUD_UNIVERSE_DOMAIN.
   map<string, string> environment = 6;
 
+  string expected_universe_domain = 7;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 1b: Client Universe Domain Resolution (UD-01, UD-03 .. UD-07)
+// ---------------------------------------------------------------------------
+message ClientUniverseDomainTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  // Set when the expected outcome depends on precedence policy;
+  // UNSPECIFIED (omitted in ProtoJSON) means the outcome applies to all
+  // precedence policies.
+  PrecedencePolicy precedence_policy = 4;
+  // Optional programmatic universe_domain option passed to client construction.
+  optional string configured_universe_domain = 5;
+  // Optional second alias option for SDKs whose client options accept both
+  // snake_case (universe_domain) and camelCase (universeDomain) spellings
+  // simultaneously (e.g., Node.js, PHP). Statically typed SDKs with a single
+  // option name skip cases where this field is set.
+  optional string alias_universe_domain = 6;
+  // Process environment map injected into pure resolution (e.g.,
+  // GOOGLE_CLOUD_UNIVERSE_DOMAIN).
+  map<string, string> environment = 7;
+
   oneof expected {
-    ExpectedDelegatedUniverse expected_universe = 7;
-    ErrorCode expected_error = 8;
+    string expected_universe_domain = 8;
+    ErrorCode expected_error = 9;
   }
 }
 
-message CredentialChainLayer {
+// ---------------------------------------------------------------------------
+// Suite 1c: ADC JSON Impersonated Credential Chains (UD-01, UD-02, UD-07, UD-08, AUTH-02)
+// ---------------------------------------------------------------------------
+message ImpersonatedAdcUniverseTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  // Optional explicit ADC universe_domain override applied to the outermost wrapper.
+  optional string configured_universe_domain = 4;
+  // Ordered impersonation wrappers from outermost (index 0) to innermost.
+  repeated ImpersonatedAdcHop impersonation_hops = 5;
+  // Leaf source credential wrapped by the innermost impersonation hop.
+  AdcLeafCredential leaf_source = 6;
+  // Optional environment map verifying Auth never reads GOOGLE_CLOUD_UNIVERSE_DOMAIN.
+  map<string, string> environment = 7;
+
+  oneof expected {
+    ExpectedDelegatedUniverse expected_universe = 8;
+    ErrorCode expected_error = 9;
+  }
+}
+
+message ImpersonatedAdcHop {
+  // Optional "universe_domain" declared on this impersonation JSON object
+  // (unset or "" treated as omitted).
+  optional string declared_universe_domain = 1;
+  // Fixed service_account_impersonation_url for this hop (verifies no host inference).
+  string impersonation_url = 2;
+}
+
+message AdcLeafCredential {
   enum Kind {
     KIND_UNSPECIFIED = 0;
-    // impersonated_service_account JSON or programmatic fixed impersonation URL.
-    IMPERSONATED_FIXED_URL = 1;
-    // Programmatic impersonated credentials targeting a service account principal.
-    IMPERSONATED_TEMPLATE = 2;
-    SERVICE_ACCOUNT = 3;
-    EXTERNAL_ACCOUNT = 4;
-    AUTHORIZED_USER = 5;
+    SERVICE_ACCOUNT = 1;
+    AUTHORIZED_USER = 2;
   }
 
   Kind kind = 1;
-  // Optional "universe_domain" declared on this layer (unset or "" treated as omitted).
+  // Optional "universe_domain" declared on the leaf credential JSON
+  // (unset or "" treated as omitted).
   optional string declared_universe_domain = 2;
-  // Optional fixed impersonation URL for IMPERSONATED_FIXED_URL (verifying no host inference).
-  optional string impersonation_url = 3;
+}
+
+// ---------------------------------------------------------------------------
+// Suite 1d: Programmatic Templated Impersonation Config (UD-08)
+// ---------------------------------------------------------------------------
+message ImpersonatedConfigUniverseTest {
+  string id = 1;
+  string description = 2;
+  repeated string rule_ids = 3;
+
+  // Optional explicit universe_domain configured on the programmatic
+  // impersonated credentials wrapper.
+  optional string configured_universe_domain = 4;
+  // Source credential wrapped by the programmatic impersonated credentials.
+  ProgrammaticSourceCredential source = 5;
+
+  oneof expected {
+    ExpectedDelegatedUniverse expected_universe = 6;
+    ErrorCode expected_error = 7;
+  }
+}
+
+message ProgrammaticSourceCredential {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    EXTERNAL_ACCOUNT = 1;
+    SERVICE_ACCOUNT = 2;
+  }
+
+  Kind kind = 1;
+  // Optional universe_domain configured on the source credential.
+  optional string declared_universe_domain = 2;
 }
 
 message ExpectedDelegatedUniverse {

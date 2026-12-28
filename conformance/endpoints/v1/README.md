@@ -7,7 +7,10 @@ This directory contains the protobuf schema (`tests.proto`), canonical JSON test
 - `proto/google/cloud/conformance/endpoints/v1/tests.proto`: Canonical protobuf schema for all fixture files.
 - `tests.pb.go`: Generated Go protobuf types used by `validator_test.go`.
 - `validator_test.go`: Schema and semantic invariant validator executed by `go test ./...`.
-- `universe_domain_tests.json`: Flat and chained/delegated Auth + Client universe domain resolution (`UD-01`..`UD-08`).
+- `auth_universe_domain_tests.json`: Flat Auth credential universe domain resolution (`UD-01`, `UD-02`, `UD-07`).
+- `client_universe_domain_tests.json`: Client universe domain option/environment precedence and validation (`UD-01`, `UD-03`..`UD-07`).
+- `impersonated_adc_universe_tests.json`: ADC JSON `impersonated_service_account` chains (`UD-01`, `UD-02`, `UD-07`, `UD-08`, `AUTH-02`).
+- `impersonated_config_universe_tests.json`: Programmatic templated impersonation credentials (`UD-08`).
 - `auth_endpoint_tests.json`: Auth service template and fixed HTTPS URL resolution (`AUTH-01`..`AUTH-06`).
 - `legacy_default_host_tests.json`: Bridging `google.api.default_host` / `rootUrl` strings into typed defaults (`LEG-01`..`LEG-03`).
 - `client_endpoint_tests.json`: Fixed endpoint parsing, IPv6, DNS classification, authority derivation, and GDU VIP guards (`PARSE-01`..`PARSE-09`, `HOST-01`..`HOST-07`, `RES-01`..`RES-08`).
@@ -37,7 +40,7 @@ protoc \
    - `PrecedencePolicy`: `OPTIONS_FIRST` or `ENV_FIRST`
    - Supported `TransportProfile` values (`HTTP`, `GRPC`)
    - `SharedGatewayPolicy`: `REWRITE_AUTHORITY` (`SHOULD`) or `VERBATIM_PASSTHROUGH`
-   - Dual-case option aliases: only run `UniverseDomainTest` cases with `alias_universe_domain` set if your SDK's client options accept both `universe_domain` and `universeDomain` spellings simultaneously (statically typed SDKs with a single option name skip them).
+   - Dual-case option aliases: only run `ClientUniverseDomainTest` cases with `alias_universe_domain` set if your SDK's client options accept both `universe_domain` and `universeDomain` spellings simultaneously (statically typed SDKs with a single option name skip them).
 3. Execute every test case whose policy fields are unset (`UNSPECIFIED`) or match your SDK's profile.
 4. Inject `environment` maps directly into pure resolution functions rather than mutating process-global environment variables so tests run safely in parallel.
 5. Map native language error types to `ErrorCode` categories rather than matching localized error message strings.

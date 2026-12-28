@@ -24,7 +24,10 @@ import (
 )
 
 var expectedFixtureFiles = []string{
-	"universe_domain_tests.json",
+	"auth_universe_domain_tests.json",
+	"client_universe_domain_tests.json",
+	"impersonated_adc_universe_tests.json",
+	"impersonated_config_universe_tests.json",
 	"auth_endpoint_tests.json",
 	"legacy_default_host_tests.json",
 	"client_endpoint_tests.json",
@@ -76,8 +79,10 @@ func TestFixturesConformToSchema(t *testing.T) {
 				t.Fatalf("protojson.Unmarshal(%s): %v", file, err)
 			}
 
-			total := len(tf.UniverseDomainTests) +
-				len(tf.DelegatedAuthUniverseTests) +
+			total := len(tf.AuthUniverseDomainTests) +
+				len(tf.ClientUniverseDomainTests) +
+				len(tf.ImpersonatedAdcUniverseTests) +
+				len(tf.ImpersonatedConfigUniverseTests) +
 				len(tf.AuthEndpointTests) +
 				len(tf.LegacyDefaultHostTests) +
 				len(tf.ClientEndpointTests) +
@@ -110,28 +115,24 @@ func TestFixturesConformToSchema(t *testing.T) {
 				}
 			}
 
-			for _, tc := range tf.UniverseDomainTests {
+			for _, tc := range tf.AuthUniverseDomainTests {
 				validateCommon(tc.Id, tc.Description, tc.RuleIds)
-				if tc.Layer == UniverseDomainTest_TARGET_LAYER_UNSPECIFIED {
-					t.Errorf("%s: layer must be specified", tc.Id)
+				if tc.ExpectedUniverseDomain == "" {
+					t.Errorf("%s: expected_universe_domain must be non-empty", tc.Id)
 				}
-				if tc.CredentialJsonUniverseDomain != nil && tc.Layer != UniverseDomainTest_AUTH {
-					t.Errorf("%s: credential_json_universe_domain is only valid for AUTH tests", tc.Id)
-				}
-				if tc.AliasUniverseDomain != nil {
-					if tc.Layer != UniverseDomainTest_CLIENT {
-						t.Errorf("%s: alias_universe_domain is only valid for CLIENT tests", tc.Id)
-					}
-					if tc.ConfiguredUniverseDomain == nil {
-						t.Errorf("%s: alias_universe_domain requires configured_universe_domain", tc.Id)
-					}
+			}
+
+			for _, tc := range tf.ClientUniverseDomainTests {
+				validateCommon(tc.Id, tc.Description, tc.RuleIds)
+				if tc.AliasUniverseDomain != nil && tc.ConfiguredUniverseDomain == nil {
+					t.Errorf("%s: alias_universe_domain requires configured_universe_domain", tc.Id)
 				}
 				switch exp := tc.Expected.(type) {
-				case *UniverseDomainTest_ExpectedUniverseDomain:
+				case *ClientUniverseDomainTest_ExpectedUniverseDomain:
 					if exp.ExpectedUniverseDomain == "" {
 						t.Errorf("%s: expected_universe_domain must be non-empty", tc.Id)
 					}
-				case *UniverseDomainTest_ExpectedError:
+				case *ClientUniverseDomainTest_ExpectedError:
 					if exp.ExpectedError == ErrorCode_ERROR_CODE_UNSPECIFIED {
 						t.Errorf("%s: expected_error must not be UNSPECIFIED", tc.Id)
 					}
@@ -140,22 +141,48 @@ func TestFixturesConformToSchema(t *testing.T) {
 				}
 			}
 
-			for _, tc := range tf.DelegatedAuthUniverseTests {
+			for _, tc := range tf.ImpersonatedAdcUniverseTests {
 				validateCommon(tc.Id, tc.Description, tc.RuleIds)
-				if len(tc.Layers) < 2 {
-					t.Errorf("%s: delegated auth test must have at least 2 layers, got %d", tc.Id, len(tc.Layers))
+				if len(tc.ImpersonationHops) == 0 {
+					t.Errorf("%s: impersonation_hops must have at least 1 hop", tc.Id)
 				}
-				for i, layer := range tc.Layers {
-					if layer.Kind == CredentialChainLayer_KIND_UNSPECIFIED {
-						t.Errorf("%s: layers[%d].kind must be specified", tc.Id, i)
+				for i, hop := range tc.ImpersonationHops {
+					if hop.ImpersonationUrl == "" {
+						t.Errorf("%s: impersonation_hops[%d].impersonation_url must be non-empty", tc.Id, i)
 					}
 				}
+				if tc.LeafSource == nil {
+					t.Errorf("%s: leaf_source must be set", tc.Id)
+				} else if tc.LeafSource.Kind == AdcLeafCredential_KIND_UNSPECIFIED {
+					t.Errorf("%s: leaf_source.kind must be specified", tc.Id)
+				}
 				switch exp := tc.Expected.(type) {
-				case *DelegatedAuthUniverseTest_ExpectedUniverse:
+				case *ImpersonatedAdcUniverseTest_ExpectedUniverse:
 					if exp.ExpectedUniverse.GetOuterUniverseDomain() == "" || exp.ExpectedUniverse.GetLeafSourceUniverseDomain() == "" {
 						t.Errorf("%s: expected_universe outer and leaf domains must be non-empty", tc.Id)
 					}
-				case *DelegatedAuthUniverseTest_ExpectedError:
+				case *ImpersonatedAdcUniverseTest_ExpectedError:
+					if exp.ExpectedError == ErrorCode_ERROR_CODE_UNSPECIFIED {
+						t.Errorf("%s: expected_error must not be UNSPECIFIED", tc.Id)
+					}
+				default:
+					t.Errorf("%s: expected outcome must be set", tc.Id)
+				}
+			}
+
+			for _, tc := range tf.ImpersonatedConfigUniverseTests {
+				validateCommon(tc.Id, tc.Description, tc.RuleIds)
+				if tc.Source == nil {
+					t.Errorf("%s: source must be set", tc.Id)
+				} else if tc.Source.Kind == ProgrammaticSourceCredential_KIND_UNSPECIFIED {
+					t.Errorf("%s: source.kind must be specified", tc.Id)
+				}
+				switch exp := tc.Expected.(type) {
+				case *ImpersonatedConfigUniverseTest_ExpectedUniverse:
+					if exp.ExpectedUniverse.GetOuterUniverseDomain() == "" || exp.ExpectedUniverse.GetLeafSourceUniverseDomain() == "" {
+						t.Errorf("%s: expected_universe outer and leaf domains must be non-empty", tc.Id)
+					}
+				case *ImpersonatedConfigUniverseTest_ExpectedError:
 					if exp.ExpectedError == ErrorCode_ERROR_CODE_UNSPECIFIED {
 						t.Errorf("%s: expected_error must not be UNSPECIFIED", tc.Id)
 					}

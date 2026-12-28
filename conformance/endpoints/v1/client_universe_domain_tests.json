@@ -1,0 +1,101 @@
+{
+  "clientUniverseDomainTests": [
+    {
+      "id": "UD-006",
+      "description": "Client with unset option and unset env defaults to googleapis.com",
+      "ruleIds": ["UD-01", "UD-03"],
+      "expectedUniverseDomain": "googleapis.com"
+    },
+    {
+      "id": "UD-007",
+      "description": "Client explicit option overrides GOOGLE_CLOUD_UNIVERSE_DOMAIN under OPTIONS_FIRST",
+      "ruleIds": ["UD-03"],
+      "precedencePolicy": "OPTIONS_FIRST",
+      "configuredUniverseDomain": "opt.example",
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "env.example"
+      },
+      "expectedUniverseDomain": "opt.example"
+    },
+    {
+      "id": "UD-008",
+      "description": "Client GOOGLE_CLOUD_UNIVERSE_DOMAIN overrides explicit option under ENV_FIRST",
+      "ruleIds": ["UD-03"],
+      "precedencePolicy": "ENV_FIRST",
+      "configuredUniverseDomain": "opt.example",
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "env.example"
+      },
+      "expectedUniverseDomain": "env.example"
+    },
+    {
+      "id": "UD-009",
+      "description": "Client uses GOOGLE_CLOUD_UNIVERSE_DOMAIN when option is unset",
+      "ruleIds": ["UD-03"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "env.example"
+      },
+      "expectedUniverseDomain": "env.example"
+    },
+    {
+      "id": "UD-010",
+      "description": "Client rejects explicit empty string option even when GOOGLE_CLOUD_UNIVERSE_DOMAIN is set",
+      "ruleIds": ["UD-04"],
+      "precedencePolicy": "OPTIONS_FIRST",
+      "configuredUniverseDomain": "",
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "env.example"
+      },
+      "expectedError": "INVALID_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-011",
+      "description": "Client rejects explicit whitespace-only option even when GOOGLE_CLOUD_UNIVERSE_DOMAIN is unset",
+      "ruleIds": ["UD-04"],
+      "configuredUniverseDomain": "   \t ",
+      "expectedError": "INVALID_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-012",
+      "description": "Client treats empty GOOGLE_CLOUD_UNIVERSE_DOMAIN env var as unset and defaults to googleapis.com",
+      "ruleIds": ["UD-01", "UD-05"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": ""
+      },
+      "expectedUniverseDomain": "googleapis.com"
+    },
+    {
+      "id": "UD-013",
+      "description": "Client treats whitespace-only GOOGLE_CLOUD_UNIVERSE_DOMAIN env var as unset and defaults to googleapis.com",
+      "ruleIds": ["UD-01", "UD-05"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "   \t\n "
+      },
+      "expectedUniverseDomain": "googleapis.com"
+    },
+    {
+      "id": "UD-014",
+      "description": "Client rejects differing snake_case and camelCase universe domain aliases",
+      "ruleIds": ["UD-06"],
+      "configuredUniverseDomain": "a.example",
+      "aliasUniverseDomain": "b.example",
+      "expectedError": "INVALID_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-015",
+      "description": "Client preserves non-empty mixed-case universe_domain verbatim without lowercasing",
+      "ruleIds": ["UD-07"],
+      "configuredUniverseDomain": "Tpc.Example",
+      "expectedUniverseDomain": "Tpc.Example"
+    },
+    {
+      "id": "UD-016",
+      "description": "Client preserves surrounding whitespace on non-empty env var verbatim without trimming",
+      "ruleIds": ["UD-07"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "  env.example  "
+      },
+      "expectedUniverseDomain": "  env.example  "
+    }
+  ]
+}

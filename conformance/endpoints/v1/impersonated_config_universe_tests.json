@@ -1,0 +1,17 @@
+{
+  "impersonatedConfigUniverseTests": [
+    {
+      "id": "UD-DEL-004",
+      "description": "Programmatic templated impersonation with omitted override delegates universe_domain to source",
+      "ruleIds": ["UD-08"],
+      "source": {
+        "kind": "EXTERNAL_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    }
+  ]
+}
