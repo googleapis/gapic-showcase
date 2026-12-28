@@ -1,0 +1,342 @@
+{
+  "impersonatedAdcUniverseTests": [
+    {
+      "id": "UD-DEL-001",
+      "description": "Impersonated credential omitted everywhere defaults to googleapis.com at leaf source",
+      "ruleIds": ["UD-01", "UD-08"],
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "googleapis.com",
+        "leafSourceUniverseDomain": "googleapis.com"
+      }
+    },
+    {
+      "id": "UD-DEL-002",
+      "description": "Impersonated fixed-URL JSON with omitted outer inherits source universe_domain without premature GDU defaulting",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-003",
+      "description": "Impersonated fixed-URL JSON with empty string outer inherits source universe_domain",
+      "ruleIds": ["UD-02", "UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-005",
+      "description": "Outer universe_domain propagates downward when source omits universe_domain",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-006",
+      "description": "Outer universe_domain propagates downward when source declares empty string universe_domain",
+      "ruleIds": ["UD-02", "UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": ""
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-007",
+      "description": "Matching outer and source universe_domain values succeed",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-008",
+      "description": "Explicit ADC override propagates downward when JSON omits universe_domain everywhere",
+      "ruleIds": ["UD-08"],
+      "configuredUniverseDomain": "tpc.example",
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-009",
+      "description": "Explicit ADC override matching source succeeds when outer omits universe_domain",
+      "ruleIds": ["UD-08"],
+      "configuredUniverseDomain": "tpc.example",
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-010",
+      "description": "Nested impersonation chain inherits leaf source universe_domain through omitted wrappers",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/outer@proj.iam.gserviceaccount.com:generateAccessToken"
+        },
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/inner@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-011",
+      "description": "Nested impersonation chain rejects outer universe_domain conflicting with leaf source",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc-b.example",
+          "impersonationUrl": "https://iamcredentials.tpc-b.example/v1/projects/-/serviceAccounts/outer@proj.iam.gserviceaccount.com:generateAccessToken"
+        },
+        {
+          "impersonationUrl": "https://iamcredentials.tpc-b.example/v1/projects/-/serviceAccounts/inner@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc-a.example"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-012",
+      "description": "Outer universe_domain conflicting with source universe_domain fails",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc-b.example",
+          "impersonationUrl": "https://iamcredentials.tpc-b.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc-a.example"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-013",
+      "description": "Explicit googleapis.com outer conflicts with custom source universe_domain",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "googleapis.com",
+          "impersonationUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-014",
+      "description": "Custom outer conflicts with explicit googleapis.com source universe_domain",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "googleapis.com"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-015",
+      "description": "Case-only mismatch between outer and source universe_domain fails under exact equality",
+      "ruleIds": ["UD-07", "UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "Tpc.Example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-016",
+      "description": "ADC override conflicting with outer JSON universe_domain fails",
+      "ruleIds": ["UD-08"],
+      "configuredUniverseDomain": "tpc-b.example",
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc-a.example",
+          "impersonationUrl": "https://iamcredentials.tpc-a.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-017",
+      "description": "ADC override conflicting with source JSON universe_domain fails when outer is omitted",
+      "ruleIds": ["UD-08"],
+      "configuredUniverseDomain": "tpc-b.example",
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc-a.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc-a.example"
+      },
+      "expectedError": "CONFLICTING_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-018",
+      "description": "Fixed impersonation URL pointing at googleapis.com does not infer GDU when outer and source agree on tpc.example",
+      "ruleIds": ["UD-08", "AUTH-02"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    },
+    {
+      "id": "UD-DEL-019",
+      "description": "Non-GDU outer universe_domain propagated to authorized_user leaf fails as unsupported",
+      "ruleIds": ["UD-08"],
+      "impersonationHops": [
+        {
+          "declaredUniverseDomain": "tpc.example",
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "AUTHORIZED_USER"
+      },
+      "expectedError": "UNSUPPORTED_UNIVERSE_DOMAIN"
+    },
+    {
+      "id": "UD-DEL-020",
+      "description": "Delegated Auth chain ignores GOOGLE_CLOUD_UNIVERSE_DOMAIN environment variable",
+      "ruleIds": ["UD-02", "UD-08"],
+      "environment": {
+        "GOOGLE_CLOUD_UNIVERSE_DOMAIN": "env.example"
+      },
+      "impersonationHops": [
+        {
+          "impersonationUrl": "https://iamcredentials.tpc.example/v1/projects/-/serviceAccounts/target@proj.iam.gserviceaccount.com:generateAccessToken"
+        }
+      ],
+      "leafSource": {
+        "kind": "SERVICE_ACCOUNT",
+        "declaredUniverseDomain": "tpc.example"
+      },
+      "expectedUniverse": {
+        "outerUniverseDomain": "tpc.example",
+        "leafSourceUniverseDomain": "tpc.example"
+      }
+    }
+  ]
+}

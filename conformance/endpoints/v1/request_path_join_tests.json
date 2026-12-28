@@ -1,0 +1,92 @@
+{
+  "requestPathJoinTests": [
+    {
+      "id": "PATH-001",
+      "description": "Empty raw path preserves normalized base path prefix without trailing slash",
+      "ruleIds": ["PATH-01"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "rawPath": "",
+      "expectedUrl": "https://proxy.example.com:8443/prefix"
+    },
+    {
+      "id": "PATH-002",
+      "description": "Root raw path appends single slash onto base path prefix",
+      "ruleIds": ["PATH-02"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "rawPath": "/",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/"
+    },
+    {
+      "id": "PATH-003",
+      "description": "Leading-slash raw path joins cleanly onto base path prefix",
+      "ruleIds": ["PATH-02"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "rawPath": "/v1/items",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/v1/items"
+    },
+    {
+      "id": "PATH-004",
+      "description": "Relative raw path inserts missing slash between base path prefix and path",
+      "ruleIds": ["PATH-02"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "rawPath": "v1/items",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/v1/items"
+    },
+    {
+      "id": "PATH-005",
+      "description": "Raw path percent-encodes reserved characters without double-encoding base path prefix",
+      "ruleIds": ["PATH-02", "PATH-04"],
+      "endpointOverride": "https://proxy.example.com:8443/my%20prefix",
+      "rawPath": "/path?name=a b",
+      "expectedUrl": "https://proxy.example.com:8443/my%20prefix/path%3Fname=a%20b"
+    },
+    {
+      "id": "PATH-006",
+      "description": "Relative raw path without base path prefix prepends leading slash",
+      "ruleIds": ["PATH-02"],
+      "endpointOverride": "https://storage.googleapis.com",
+      "rawPath": "v1/items",
+      "expectedUrl": "https://storage.googleapis.com/v1/items"
+    },
+    {
+      "id": "PATH-007",
+      "description": "Empty pre-encoded path preserves base path prefix",
+      "ruleIds": ["PATH-01"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "percentEncodedPath": "",
+      "expectedUrl": "https://proxy.example.com:8443/prefix"
+    },
+    {
+      "id": "PATH-008",
+      "description": "Root pre-encoded path appends single slash onto base path prefix",
+      "ruleIds": ["PATH-02", "PATH-03"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "percentEncodedPath": "/",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/"
+    },
+    {
+      "id": "PATH-009",
+      "description": "Pre-encoded object path preserves percent-escapes under base path prefix",
+      "ruleIds": ["PATH-02", "PATH-03"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "percentEncodedPath": "/storage/v1/b/my-bucket/o/dir%2Ffile%20name",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/storage/v1/b/my-bucket/o/dir%2Ffile%20name"
+    },
+    {
+      "id": "PATH-010",
+      "description": "Relative pre-encoded path normalizes missing leading slash without double-encoding",
+      "ruleIds": ["PATH-02", "PATH-03"],
+      "endpointOverride": "https://proxy.example.com:8443/prefix/",
+      "percentEncodedPath": "v1/folder%2Ffile.json",
+      "expectedUrl": "https://proxy.example.com:8443/prefix/v1/folder%2Ffile.json"
+    },
+    {
+      "id": "PATH-011",
+      "description": "Pre-encoded base path and pre-encoded request path both preserve percent-escapes",
+      "ruleIds": ["PATH-02", "PATH-03"],
+      "endpointOverride": "https://proxy.example.com:8443/my%20prefix",
+      "percentEncodedPath": "/a%2Fb",
+      "expectedUrl": "https://proxy.example.com:8443/my%20prefix/a%2Fb"
+    }
+  ]
+}
