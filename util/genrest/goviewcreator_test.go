@@ -15,8 +15,10 @@
 package genrest
 
 import (
+	"go/format"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -152,4 +154,67 @@ func TestConstructStreamingServer(t *testing.T) {
 	if got, want := actualSources, string(expectedSources); got != want {
 		t.Errorf("unexpected helper sources:\n = got: ===\n%s\n= want: ===\n%s\n= diff ===\n%s", got, want, cmp.Diff(got, want))
 	}
+}
+
+func TestNewView_genrestSync(t *testing.T) {
+	view, err := NewView(&gomodel.Model{})
+	if err != nil {
+		t.Fatalf("NewView: %v", err)
+	}
+	var rawGenrest string
+	for _, f := range view.Files {
+		if f.Name == "genrest.go" {
+			rawGenrest = f.Contents()
+			break
+		}
+	}
+	if rawGenrest == "" {
+		t.Fatal("genrest.go not found in generated view")
+	}
+	formattedBytes, err := format.Source([]byte(rawGenrest))
+	if err != nil {
+		t.Fatalf("format.Source: %v", err)
+	}
+	generated := string(formattedBytes)
+
+	diskBytes, err := os.ReadFile("../../server/genrest/genrest.go")
+	if err != nil {
+		t.Fatalf("os.ReadFile: %v", err)
+	}
+	onDisk := string(diskBytes)
+
+	gotImports := extractSection(t, generated, "import (", ")")
+	wantImports := extractSection(t, onDisk, "import (", ")")
+	if diff := cmp.Diff(wantImports, gotImports); diff != "" {
+		t.Errorf("genrest.go imports out of sync with goviewcreator.go (-disk +generated):\n%s", diff)
+	}
+
+	gotHelpers := extractFromMarker(t, generated, "func (backend *RESTBackend) catchAllHandler")
+	wantHelpers := extractFromMarker(t, onDisk, "func (backend *RESTBackend) catchAllHandler")
+	if diff := cmp.Diff(wantHelpers, gotHelpers); diff != "" {
+		t.Errorf("genrest.go helpers out of sync with goviewcreator.go (-disk +generated):\n%s", diff)
+	}
+}
+
+func extractSection(t *testing.T, src, start, end string) string {
+	t.Helper()
+	i := strings.Index(src, start)
+	if i == -1 {
+		t.Fatalf("start marker %q not found", start)
+	}
+	rest := src[i:]
+	j := strings.Index(rest, end)
+	if j == -1 {
+		t.Fatalf("end marker %q not found", end)
+	}
+	return rest[:j+len(end)]
+}
+
+func extractFromMarker(t *testing.T, src, marker string) string {
+	t.Helper()
+	i := strings.Index(src, marker)
+	if i == -1 {
+		t.Fatalf("marker %q not found", marker)
+	}
+	return src[i:]
 }

@@ -17,6 +17,7 @@ package services
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -29,9 +30,11 @@ import (
 	"github.com/googleapis/gapic-showcase/server"
 	pb "github.com/googleapis/gapic-showcase/server/genproto"
 	"golang.org/x/sync/errgroup"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -1239,11 +1242,13 @@ func TestSendBlurbs(t *testing.T) {
 
 type errorSendBlurbsStream struct {
 	reqs []*pb.CreateBlurbRequest
-	resp *pb.SendBlurbsResponse
 	t    *testing.T
+	resp *pb.SendBlurbsResponse
+	err  error
 
 	mu   sync.Mutex
 	next int
+
 	pb.Messaging_SendBlurbsServer
 }
 
@@ -1260,7 +1265,47 @@ func (m *errorSendBlurbsStream) Recv() (*pb.CreateBlurbRequest, error) {
 		m.next++
 		return m.reqs[cur], nil
 	}
+	if m.err != nil {
+		return nil, m.err
+	}
 	return nil, status.Error(codes.Unknown, "Error")
+}
+
+func TestSendBlurbs_nonGRPCError(t *testing.T) {
+	reqs := []*pb.CreateBlurbRequest{
+		{
+			Parent: "users/rumble/profile",
+			Blurb: &pb.Blurb{
+				User:    "users/rumble",
+				Content: &pb.Blurb_Text{Text: "woof"},
+			},
+		},
+	}
+	m := &errorSendBlurbsStream{
+		reqs: reqs,
+		t:    t,
+		err:  errors.New("recv failure"),
+	}
+	s := NewMessagingServer(&mockIdentityServer{})
+
+	gotErr := s.SendBlurbs(m)
+	st, ok := status.FromError(gotErr)
+	if !ok {
+		t.Fatalf("status.FromError(%v) ok = false, want true", gotErr)
+	}
+	if st.Code() != codes.Internal {
+		t.Errorf("Code() = %v, want %v", st.Code(), codes.Internal)
+	}
+	if st.Message() != "non-gRPC error" {
+		t.Errorf("Message() = %q, want %q", st.Message(), "non-gRPC error")
+	}
+	wantDetails := []any{
+		&errdetails.ErrorInfo{Reason: "recv failure", Domain: "showcase server"},
+		&pb.SendBlurbsResponse{Names: []string{"users/rumble/profile/blurbs/0"}},
+	}
+	if diff := cmp.Diff(wantDetails, st.Details(), protocmp.Transform()); diff != "" {
+		t.Errorf("Details() mismatch (-want +got):\n%s", diff)
+	}
 }
 
 func TestSendBlurbs_error(t *testing.T) {

@@ -1,4 +1,4 @@
-// Copyright 2026 Google LLC
+// Copyright 2027 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,11 +21,11 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/googleapis/gapic-showcase/server"
 	"github.com/googleapis/gapic-showcase/server/services"
 	"github.com/googleapis/gapic-showcase/util/genrest/resttools"
 
 	gmux "github.com/gorilla/mux"
-	"google.golang.org/grpc/status"
 )
 
 type RESTBackend services.Backend
@@ -134,12 +134,14 @@ func (backend *RESTBackend) Error(w http.ResponseWriter, httpStatus int, format 
 	resttools.ErrorResponse(w, httpStatus, resttools.NoCodeGRPC, message)
 }
 func (backend *RESTBackend) ReportGRPCError(w http.ResponseWriter, err error) {
-	st, ok := status.FromError(err)
-	if !ok {
-		backend.Error(w, http.StatusInternalServerError, "server error: %s", err.Error())
+	if err == nil {
 		return
 	}
-
-	backend.ErrLog.Print(st.Message())
+	st, ok := server.ErrorStatus(err)
+	logMsg := st.Message()
+	if !ok {
+		logMsg = fmt.Sprintf("non-gRPC server error: %s", err.Error())
+	}
+	backend.ErrLog.Print(logMsg)
 	resttools.ErrorResponse(w, resttools.NoCodeHTTP, st.Code(), st.Message(), st.Details()...)
 }

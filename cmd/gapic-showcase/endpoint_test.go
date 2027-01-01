@@ -15,7 +15,10 @@
 package main
 
 import (
+	"bytes"
 	"crypto/tls"
+	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -23,10 +26,22 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/googleapis/gapic-showcase/server"
+	pb "github.com/googleapis/gapic-showcase/server/genproto"
+	"github.com/googleapis/gapic-showcase/server/genrest"
+	"github.com/googleapis/gapic-showcase/server/services"
 	"github.com/googleapis/gapic-showcase/util/genrest/resttools"
+	"google.golang.org/genproto/googleapis/rpc/code"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/testing/protocmp"
 )
 
 // TestRESTCalls tests that arbitrary rest calls received by the Showcase REST server are handled
@@ -275,4 +290,213 @@ func TestResumableUploadMiddlewareOrder(t *testing.T) {
 	if got, want := rec.Header().Get("x-showcase-tls-group"), "X25519"; got != want {
 		t.Fatalf("expected TLS group %s, got %s", want, got)
 	}
+}
+
+func TestRESTBackendReportGRPCError(t *testing.T) {
+	abortedStatus, err := status.New(codes.Aborted, "aborted msg").WithDetails(&errdetails.ErrorInfo{
+		Reason: "CUSTOM",
+		Domain: "test.domain",
+	})
+	if err != nil {
+		t.Fatalf("building status: %v", err)
+	}
+
+	for _, test := range []struct {
+		name           string
+		err            error
+		wantHTTPStatus int
+		wantGRPCStatus code.Code
+		wantMessage    string
+		wantErrorInfo  *errdetails.ErrorInfo
+		wantLogSubstr  string
+	}{
+		{
+			name:           "nil_error",
+			err:            nil,
+			wantHTTPStatus: http.StatusOK,
+		},
+		{
+			name:           "grpc_error_with_details",
+			err:            abortedStatus.Err(),
+			wantHTTPStatus: http.StatusConflict,
+			wantGRPCStatus: code.Code_ABORTED,
+			wantMessage:    "aborted msg",
+			wantErrorInfo:  &errdetails.ErrorInfo{Reason: "CUSTOM", Domain: "test.domain"},
+			wantLogSubstr:  "aborted msg",
+		},
+		{
+			name:           "non_grpc_error",
+			err:            errors.New("boom"),
+			wantHTTPStatus: http.StatusInternalServerError,
+			wantGRPCStatus: code.Code_INTERNAL,
+			wantMessage:    "non-gRPC error",
+			wantErrorInfo:  &errdetails.ErrorInfo{Reason: "boom", Domain: "showcase server"},
+			wantLogSubstr:  "boom",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var logBuf bytes.Buffer
+			backend := (*genrest.RESTBackend)(&services.Backend{
+				ErrLog: log.New(&logBuf, "", 0),
+			})
+			rec := httptest.NewRecorder()
+			backend.ReportGRPCError(rec, test.err)
+
+			if rec.Code != test.wantHTTPStatus {
+				t.Errorf("HTTP status = %d, want %d", rec.Code, test.wantHTTPStatus)
+			}
+			if test.err == nil {
+				if rec.Body.Len() != 0 {
+					t.Errorf("body = %q, want empty", rec.Body.String())
+				}
+				return
+			}
+			if !strings.Contains(logBuf.String(), test.wantLogSubstr) {
+				t.Errorf("ErrLog = %q, want substring %q", logBuf.String(), test.wantLogSubstr)
+			}
+			ei := parseRESTErrorInfo(t, rec.Body.Bytes(), int32(test.wantHTTPStatus), test.wantGRPCStatus, test.wantMessage)
+			if diff := cmp.Diff(test.wantErrorInfo, ei, protocmp.Transform()); diff != "" {
+				t.Errorf("ErrorInfo mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestNonGRPCErrorReporting(t *testing.T) {
+	t.Parallel()
+	serverEndpoint := CreateAllEndpoints(RuntimeConfig{
+		port:         ":0",
+		fallbackPort: ":0",
+	})
+	go func() {
+		if err := serverEndpoint.Serve(); err != nil && !strings.Contains(err.Error(), "closed") {
+			t.Logf("server exited with: %v", err)
+		}
+	}()
+	defer serverEndpoint.Shutdown()
+
+	addr := fmt.Sprintf("localhost:%d", serverEndpoint.GetAddr().(*net.TCPAddr).Port)
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("grpc.NewClient: %v", err)
+	}
+	defer conn.Close()
+	grpcClient := pb.NewComplianceClient(conn)
+	httpClient := directHTTPClient(5 * time.Second)
+
+	for _, test := range []struct {
+		name             string
+		grpcCall         func() error
+		restPath         string
+		restBody         string
+		wantReasonPrefix string
+	}{
+		{
+			name: "compliance_repeat_not_found",
+			grpcCall: func() error {
+				_, err := grpcClient.RepeatDataBody(t.Context(), &pb.RepeatRequest{
+					Name:         "unknown-case",
+					ServerVerify: true,
+				})
+				return err
+			},
+			restPath:         "/v1beta1/repeat:body",
+			restBody:         `{"name":"unknown-case","serverVerify":true}`,
+			wantReasonPrefix: `(ComplianceSuiteRequestNotFoundError) compliance suite does not contain a request "unknown-case"`,
+		},
+		{
+			name: "compliance_verify_enum",
+			grpcCall: func() error {
+				_, err := grpcClient.VerifyEnum(t.Context(), &pb.EnumResponse{
+					Request:   &pb.EnumRequest{},
+					Continent: pb.Continent_CONTINENT_UNSPECIFIED,
+				})
+				return err
+			},
+			restPath:         "/v1beta1/compliance/enum",
+			restBody:         `{"request":{},"continent":"CONTINENT_UNSPECIFIED"}`,
+			wantReasonPrefix: "(UnexpectedEnumError)",
+		},
+	} {
+		t.Run(test.name+"/grpc", func(t *testing.T) {
+			gotErr := test.grpcCall()
+			st, ok := status.FromError(gotErr)
+			if !ok {
+				t.Fatalf("status.FromError(%v) ok = false, want true", gotErr)
+			}
+			if st.Code() != codes.Internal {
+				t.Errorf("Code() = %v, want %v", st.Code(), codes.Internal)
+			}
+			if st.Message() != "non-gRPC error" {
+				t.Errorf("Message() = %q, want %q", st.Message(), "non-gRPC error")
+			}
+			details := st.Details()
+			if len(details) != 1 {
+				t.Fatalf("len(Details) = %d, want 1", len(details))
+			}
+			ei, ok := details[0].(*errdetails.ErrorInfo)
+			if !ok {
+				t.Fatalf("Details[0] type = %T, want *errdetails.ErrorInfo", details[0])
+			}
+			if ei.GetDomain() != "showcase server" {
+				t.Errorf("Domain = %q, want %q", ei.GetDomain(), "showcase server")
+			}
+			if !strings.HasPrefix(ei.GetReason(), test.wantReasonPrefix) {
+				t.Errorf("Reason = %q, want prefix %q", ei.GetReason(), test.wantReasonPrefix)
+			}
+		})
+
+		t.Run(test.name+"/rest", func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodPost, "http://"+addr+test.restPath, strings.NewReader(test.restBody))
+			if err != nil {
+				t.Fatalf("http.NewRequest: %v", err)
+			}
+			resttools.PopulateRequestHeaders(req)
+			resp, err := httpClient.Do(req)
+			if err != nil {
+				t.Fatalf("httpClient.Do: %v", err)
+			}
+			body, readErr := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if readErr != nil {
+				t.Fatalf("io.ReadAll: %v", readErr)
+			}
+			if resp.StatusCode != http.StatusInternalServerError {
+				t.Errorf("HTTP status = %d, want %d (body: %s)", resp.StatusCode, http.StatusInternalServerError, body)
+			}
+			ei := parseRESTErrorInfo(t, body, http.StatusInternalServerError, code.Code_INTERNAL, "non-gRPC error")
+			if ei.GetDomain() != "showcase server" {
+				t.Errorf("Domain = %q, want %q", ei.GetDomain(), "showcase server")
+			}
+			if !strings.HasPrefix(ei.GetReason(), test.wantReasonPrefix) {
+				t.Errorf("Reason = %q, want prefix %q", ei.GetReason(), test.wantReasonPrefix)
+			}
+		})
+	}
+}
+
+func parseRESTErrorInfo(t *testing.T, body []byte, wantCode int32, wantStatus code.Code, wantMessage string) *errdetails.ErrorInfo {
+	t.Helper()
+	var restErr pb.RestError
+	if err := protojson.Unmarshal(body, &restErr); err != nil {
+		t.Fatalf("protojson.Unmarshal(%s): %v", body, err)
+	}
+	errStatus := restErr.GetError()
+	if errStatus.GetCode() != wantCode {
+		t.Errorf("RestError.Code = %d, want %d", errStatus.GetCode(), wantCode)
+	}
+	if errStatus.GetStatus() != wantStatus {
+		t.Errorf("RestError.Status = %v, want %v", errStatus.GetStatus(), wantStatus)
+	}
+	if errStatus.GetMessage() != wantMessage {
+		t.Errorf("RestError.Message = %q, want %q", errStatus.GetMessage(), wantMessage)
+	}
+	if len(errStatus.GetDetails()) != 1 {
+		t.Fatalf("len(RestError.Details) = %d, want 1", len(errStatus.GetDetails()))
+	}
+	var gotErrorInfo errdetails.ErrorInfo
+	if err := errStatus.GetDetails()[0].UnmarshalTo(&gotErrorInfo); err != nil {
+		t.Fatalf("UnmarshalTo(ErrorInfo): %v", err)
+	}
+	return &gotErrorInfo
 }
