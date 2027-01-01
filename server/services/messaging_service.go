@@ -539,7 +539,7 @@ func (s *messagingServerImpl) SendBlurbs(stream pb.Messaging_SendBlurbsServer) e
 }
 
 func withCreatedNames(err error, names []string) error {
-	s, _ := status.FromError(err)
+	s, _ := server.ErrorStatus(err)
 	spb := s.Proto()
 
 	if details, anyErr := anypb.New(&pb.SendBlurbsResponse{Names: names}); anyErr == nil {

@@ -347,10 +347,14 @@ func createBackends() *services.Backend {
 
 func newEndpointGRPC(lis net.Listener, config RuntimeConfig, backend *services.Backend) Endpoint {
 	opts := []grpc.ServerOption{
-		grpc.StreamInterceptor(backend.ObserverRegistry.StreamInterceptor),
+		grpc.ChainStreamInterceptor(
+			backend.ObserverRegistry.StreamInterceptor,
+			server.ErrorStreamInterceptor,
+		),
 		grpc.ChainUnaryInterceptor(
 			backend.ObserverRegistry.UnaryInterceptor,
 			server.TLSMetadataUnaryInterceptor,
+			server.ErrorUnaryInterceptor,
 		),
 	}
 
