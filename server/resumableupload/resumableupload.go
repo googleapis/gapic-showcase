@@ -49,6 +49,8 @@ type ScenarioConfig struct {
 	AfterOffset         int64  `json:"after_offset"`
 	DelayMs             int    `json:"delay_ms"`
 	PartialBytes        int64  `json:"partial_bytes"`
+	// OmitStatusHeader suppresses X-Goog-Upload-Status on injected error responses.
+	OmitStatusHeader bool `json:"omit_status_header"`
 }
 
 type uploadSession struct {
@@ -63,12 +65,23 @@ type uploadSession struct {
 	mu             sync.Mutex
 }
 
+// injectedErrorStatus returns the status to report on injected transient errors,
+// or empty when the status header should be omitted.
+func (sess *uploadSession) injectedErrorStatus() status {
+	if sess.ScenarioConfig.OmitStatusHeader {
+		return ""
+	}
+	return statusActive
+}
+
 func (sess *uploadSession) handleScenario(cmd string, w http.ResponseWriter, r *http.Request, offset int64) bool {
 	switch sess.Scenario {
 	case "non_fatal_error_on_query":
 		return sess.nonFatalError("query", cmd, w, r, offset)
 	case "non_fatal_error_on_chunk_upload":
 		return sess.nonFatalError("upload", cmd, w, r, offset)
+	case "non_fatal_error_on_finalize":
+		return sess.nonFatalError("finalize", cmd, w, r, offset)
 	case "partial_commit_on_chunk_upload":
 		return sess.partialCommitOnChunkUpload(cmd, w, r, offset)
 	case "chunk_granularity":
@@ -112,7 +125,7 @@ func (sess *uploadSession) partialCommitOnChunkUpload(cmd string, w http.Respons
 			if errorCode == 0 {
 				errorCode = http.StatusServiceUnavailable
 			}
-			sendError(w, errorCode, "Injected partial commit chunk upload error", statusActive)
+			sendError(w, errorCode, "Injected partial commit chunk upload error", sess.injectedErrorStatus())
 			return true
 		}
 		if sess.ScenarioConfig.ActionAfterFailures == "terminate" {
@@ -153,7 +166,7 @@ func (sess *uploadSession) nonFatalError(targetCmd, cmd string, w http.ResponseW
 		if targetCmd == "upload" {
 			msgCmd = "chunk upload"
 		}
-		sendError(w, errorCode, fmt.Sprintf("Injected non-fatal %s error", msgCmd), statusActive)
+		sendError(w, errorCode, fmt.Sprintf("Injected non-fatal %s error", msgCmd), sess.injectedErrorStatus())
 		return true
 	}
 	// Once the failure count is exhausted, terminate the session if configured to do so.
@@ -353,6 +366,9 @@ func (m *Manager) handleRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if slices.Contains(commands, "finalize") {
+		if sess.Status != statusCancelled && sess.handleScenario("finalize", w, r, offset) {
+			return
+		}
 		sess.finalize(w)
 		return
 	}
