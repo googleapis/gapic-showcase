@@ -754,3 +754,53 @@ func TestDelayMsAfterOffsetChunkUploadScenario(t *testing.T) {
 		t.Fatalf("expected second chunk to delay at least 100ms, elapsed: %v", elapsed2)
 	}
 }
+
+func runFinalizeProxyError(t *testing.T, cfg string, wantStatus string) {
+	t.Helper()
+	mgr := resumableupload.NewManager()
+	handler := mgr.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	reqStart := httptest.NewRequest("POST", "http://localhost:7469/upload", strings.NewReader(`{"name":"proxy-test.txt"}`))
+	reqStart.Header.Set("X-Goog-Upload-Protocol", "resumable")
+	reqStart.Header.Set("X-Goog-Upload-Command", "start")
+	reqStart.Header.Set("Content-Type", "application/json")
+	reqStart.Header.Set("X-Goog-Test-Scenario", "non_fatal_error_on_finalize")
+	reqStart.Header.Set("X-Goog-Test-Scenario-Config", cfg)
+	recStart := httptest.NewRecorder()
+	handler.ServeHTTP(recStart, reqStart)
+	uploadURL := recStart.Header().Get("X-Goog-Upload-URL")
+
+	reqChunk := httptest.NewRequest("POST", uploadURL, strings.NewReader("sample payload"))
+	reqChunk.Header.Set("X-Goog-Upload-Command", "upload")
+	reqChunk.Header.Set("X-Goog-Upload-Offset", "0")
+	handler.ServeHTTP(httptest.NewRecorder(), reqChunk)
+
+	reqFinalize := httptest.NewRequest("POST", uploadURL, nil)
+	reqFinalize.Header.Set("X-Goog-Upload-Command", "finalize")
+	recFinalize := httptest.NewRecorder()
+	handler.ServeHTTP(recFinalize, reqFinalize)
+	if recFinalize.Code != http.StatusBadGateway {
+		t.Fatalf("expected 502, got %d", recFinalize.Code)
+	}
+	if got := recFinalize.Header().Get("X-Goog-Upload-Status"); got != wantStatus {
+		t.Fatalf("expected status header %q, got %q", wantStatus, got)
+	}
+
+	reqQuery := httptest.NewRequest("POST", uploadURL, nil)
+	reqQuery.Header.Set("X-Goog-Upload-Command", "query")
+	recQuery := httptest.NewRecorder()
+	handler.ServeHTTP(recQuery, reqQuery)
+	if got := recQuery.Header().Get("X-Goog-Upload-Size-Received"); got != "14" {
+		t.Fatalf("expected committed size 14, got %q", got)
+	}
+}
+
+func TestProxyErrorWithoutUploadStatusOnFinalize(t *testing.T) {
+	runFinalizeProxyError(t, `{"error_code":502,"failure_count":1,"omit_status_header":true}`, "")
+}
+
+func TestFinalizeErrorDefaultUploadStatus(t *testing.T) {
+	runFinalizeProxyError(t, `{"error_code":502,"failure_count":1}`, "active")
+}
